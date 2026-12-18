@@ -66,16 +66,16 @@ function appendLoadedSceneMeshes(
       ? resolver(rawName, defaultSystem, mesh)
       : { structureId: rawName, system: defaultSystem };
 
+    const hasVertexColor = Boolean(mesh.geometry?.hasAttribute('color'));
+    const hasFibre = Boolean(mesh.geometry?.hasAttribute('_fibre'));
+
     if (resolved.tissueKind && resolved.colorHex) {
-      // Dispose the placeholder GLB material and assign pooled anatomical tissue shader
       if (Array.isArray(mesh.material)) {
         mesh.material.forEach((m) => m.dispose());
       } else if (mesh.material) {
         mesh.material.dispose();
       }
 
-      const hasVertexColor = Boolean(mesh.geometry?.hasAttribute('color'));
-      const hasFibre = Boolean(mesh.geometry?.hasAttribute('_fibre'));
       mesh.material = materialCache.get(
         resolved.tissueKind,
         resolved.colorHex,
@@ -104,6 +104,10 @@ function appendLoadedSceneMeshes(
     mesh.userData.structureId = resolved.structureId;
     mesh.userData.system = resolved.system;
     mesh.userData.tissueKind = resolved.tissueKind;
+    mesh.userData.baseColorHex = resolved.colorHex;
+    mesh.userData.hasVertexColor = hasVertexColor;
+    mesh.userData.hasFibre = hasFibre;
+    mesh.userData.surfaceVariant = 'default';
     mesh.userData.baseMaterial = mesh.material;
     targetRoot.add(mesh);
   }
@@ -139,8 +143,36 @@ export async function loadAnatomicalGLB(
 }
 
 /**
- * Load multiple per-system GLB files (e.g. skeleton, muscles, organs, skin)
- * concurrently into one anatomically aligned specimen root.
+ * Load a single anatomical system GLB for lazy per-system streaming.
+ */
+export async function loadSystemLayerGLB(
+  system: AnatomicalSystemId,
+  url: string,
+  materialCache: TissueMaterialCache,
+  resolver?: MeshMetaResolver,
+): Promise<THREE.Group> {
+  const { loader, dracoLoader } = configureGLTFLoader();
+  const pooledGlbMaterials = new Map<string, THREE.Material>();
+  try {
+    const gltf = await loader.loadAsync(url);
+    const sysGroup = new THREE.Group();
+    sysGroup.name = `layer-${system}`;
+    appendLoadedSceneMeshes(
+      gltf.scene,
+      sysGroup,
+      system,
+      materialCache,
+      pooledGlbMaterials,
+      resolver,
+    );
+    return sysGroup;
+  } finally {
+    dracoLoader.dispose();
+  }
+}
+
+/**
+ * Load multiple per-system GLB files concurrently into one aligned specimen root.
  */
 export async function loadMultiSystemGLBs(
   systemUrls: Partial<Record<AnatomicalSystemId, string>>,

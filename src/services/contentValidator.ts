@@ -120,8 +120,24 @@ export function validateAnatomyContent(): ValidationReport {
     }
   }
 
-  // 3. Check relatedIds integrity
+  // 3. Check relatedIds & parentId integrity
   for (const s of ANATOMICAL_STRUCTURES) {
+    if (s.parentId && !structureIds.has(s.parentId)) {
+      issues.push({
+        severity: 'error',
+        code: 'BROKEN_PARENT_ID',
+        message: `Structure "${s.id}" references unknown parentId "${s.parentId}".`,
+        targetId: s.id,
+      });
+    }
+    if (s.visibleInLevels.length === 0) {
+      issues.push({
+        severity: 'error',
+        code: 'EMPTY_VISIBLE_LEVELS',
+        message: `Structure "${s.id}" has empty visibleInLevels.`,
+        targetId: s.id,
+      });
+    }
     for (const rel of s.relatedIds) {
       if (!structureIds.has(rel)) {
         issues.push({
@@ -154,13 +170,22 @@ export function validateAnatomyContent(): ValidationReport {
     }
   }
 
-  // 5. Check Quizzes & Lessons reference valid structures
+  // 5. Check Quizzes & Lessons reference valid structures at matching learning level
+  const structureById = new Map(ANATOMICAL_STRUCTURES.map((s) => [s.id, s]));
   for (const q of QUIZZES) {
-    if (!structureIds.has(q.targetStructureId)) {
+    const target = structureById.get(q.targetStructureId);
+    if (!target) {
       issues.push({
         severity: 'error',
         code: 'INVALID_QUIZ_TARGET',
         message: `Quiz "${q.id}" targets unknown structure "${q.targetStructureId}".`,
+        targetId: q.id,
+      });
+    } else if (!target.visibleInLevels.includes(q.level)) {
+      issues.push({
+        severity: 'error',
+        code: 'QUIZ_LEVEL_MISMATCH',
+        message: `Quiz "${q.id}" target "${q.targetStructureId}" is not exposed at level "${q.level}".`,
         targetId: q.id,
       });
     }

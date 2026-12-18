@@ -47,6 +47,10 @@ export interface StructureTranslation {
   location: string;
   function: string;
   importance: string;
+  origin?: string;
+  insertion?: string;
+  innervation?: string;
+  clinicalNote?: string;
   levels: Record<LearningLevel, string>;
 }
 

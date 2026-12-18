@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { ASSET_MANIFEST } from '../anatomy/manifest';
-import { getStructuresBySpecies } from '../anatomy/structures';
+import { getStructuresForLevel } from '../anatomy/structures';
 import { getCreatureById } from '../creatures/registry';
 import { useI18n } from '../i18n/I18nProvider';
 import type { ExplorationMode } from '../types/anatomy';
@@ -37,7 +37,9 @@ export const CreatureDetailView: React.FC<CreatureDetailViewProps> = ({
   }
 
   const text = getCreatureText(creature.id);
-  const structures = getStructuresBySpecies(creature.id);
+  const beginnerCount = getStructuresForLevel(creature.id, 'beginner').length;
+  const intermediateCount = getStructuresForLevel(creature.id, 'intermediate').length;
+  const advancedCount = getStructuresForLevel(creature.id, 'advanced').length;
   const assets = ASSET_MANIFEST.filter((a) => creature.assetIds.includes(a.assetId));
   const isAvailable = creature.availability === 'available';
 
@@ -81,7 +83,9 @@ export const CreatureDetailView: React.FC<CreatureDetailViewProps> = ({
 
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">{text.name}</h1>
-              <p className="text-sm italic text-slate-500 mt-1">{creature.scientificName}</p>
+              <p className="text-sm italic text-slate-500 mt-1" dir="ltr">
+                {creature.scientificName}
+              </p>
             </div>
 
             <p className="text-sm text-slate-700 leading-relaxed">{text.description}</p>
@@ -106,8 +110,8 @@ export const CreatureDetailView: React.FC<CreatureDetailViewProps> = ({
               </div>
               <div>
                 <p className="font-medium text-slate-500 mb-1">{t('detail.supportedLevels')}</p>
-                <p className="text-slate-800">
-                  {creature.supportedLevels.map((l) => t(`levels.${l}`)).join(' · ')}
+                <p className="text-slate-800 tabular-nums">
+                  {t('levels.beginner')} ({beginnerCount}) · {t('levels.intermediate')} ({intermediateCount}) · {t('levels.advanced')} ({advancedCount})
                 </p>
               </div>
             </div>
@@ -146,7 +150,7 @@ export const CreatureDetailView: React.FC<CreatureDetailViewProps> = ({
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-lg font-semibold text-slate-900">{t('detail.provenanceTitle')}</h2>
           <span className="text-xs text-slate-500 tabular-nums">
-            {structures.length} {t('explorer.structureCount')}
+            {advancedCount} {t('explorer.structureCount')}
           </span>
         </div>
         <div className="overflow-x-auto">

@@ -65,6 +65,19 @@
     "organs": "Organes internes",
     "skin": "Peau et apparence"
   },
+  "regions": {
+    "head-neck": "Tête et cou",
+    "trunk-axial": "Tronc et axe vertébral",
+    "forelimb": "Membre thoracique (antérieur)",
+    "hindlimb": "Membre pelvien (postérieur)",
+    "tail-pelvic": "Bassin et région caudale",
+    "cardiorespiratory": "Système cardiorespiratoire",
+    "digestive": "Système digestif",
+    "urogenital": "Système urogénital",
+    "nervous-sensory": "Système nerveux et sensoriel",
+    "integument": "Tégument et revêtement externe",
+    "fins-propulsion": "Nageoires et propulsion"
+  },
   "modes": {
     "guided": "Construction guidée",
     "layers": "Couches libres",
@@ -157,7 +170,17 @@
     "hiddenNotice": "Structure masquée",
     "isolatedNotice": "Structure isolée",
     "presentationNote": "Présentation simplifiée adaptée au niveau débutant (niveaux Intermédiaire et Avancé disponibles).",
-    "advancedNote": "Vue anatomique détaillée avec nomenclature scientifique complète."
+    "advancedNote": "Vue anatomique détaillée avec nomenclature scientifique complète.",
+    "labels3dToggle": "Étiquettes 3D",
+    "treeView": "Arborescence anatomique",
+    "originLabel": "Origine",
+    "insertionLabel": "Insertion",
+    "innervationLabel": "Innervation",
+    "clinicalNoteLabel": "Note clinique / vétérinaire",
+    "subdivisionsHint": "Cette structure contient des subdivisions anatomiques détaillées.",
+    "unlockIntermediate": "Passer au niveau Intermédiaire pour subdiviser",
+    "unlockAdvanced": "Passer au niveau Avancé pour les détails complets",
+    "compareNeighbors": "Comparer les voisins"
   },
   "learn": {
     "title": "Centre d'apprentissage",

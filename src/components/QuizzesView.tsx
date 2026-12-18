@@ -10,12 +10,14 @@ import { AnatomyViewport } from './AnatomyViewport';
 interface QuizzesViewProps {
   learningLevel: LearningLevel;
   quality: QualityLevel;
+  onChangeLevel: (level: LearningLevel) => void;
   onRecordScore: (speciesId: string, score: number, total: number) => void;
 }
 
 export const QuizzesView: React.FC<QuizzesViewProps> = ({
   learningLevel,
   quality,
+  onChangeLevel,
   onRecordScore,
 }) => {
   const { t, getCreatureText, getQuizPrompt, getStructureText } = useI18n();
@@ -31,14 +33,14 @@ export const QuizzesView: React.FC<QuizzesViewProps> = ({
   const [finished, setFinished] = useState(false);
 
   const speciesQuizzes = useMemo(
-    () => QUIZZES.filter((q) => q.speciesId === speciesId),
-    [speciesId],
+    () => QUIZZES.filter((q) => q.speciesId === speciesId && q.level === learningLevel),
+    [speciesId, learningLevel],
   );
 
   const activeQuestion = speciesQuizzes[questionIdx];
   const targetMeta = activeQuestion ? getStructureById(activeQuestion.targetStructureId) : null;
 
-  // Automatically configure layer visibility so the target organ/muscle/bone is clickable in 3D!
+  // Automatically configure layer visibility so the target structure is clickable in 3D
   const quizLayers: LayerState = useMemo(() => {
     if (!targetMeta) {
       return { skeleton: 'visible', muscles: 'ghost', organs: 'visible', skin: 'hidden' };
@@ -69,8 +71,9 @@ export const QuizzesView: React.FC<QuizzesViewProps> = ({
     }
   };
 
-  const restartQuiz = (newSpeciesId?: string) => {
+  const restartQuiz = (newSpeciesId?: string, newLevel?: LearningLevel) => {
     if (newSpeciesId) setSpeciesId(newSpeciesId);
+    if (newLevel) onChangeLevel(newLevel);
     setQuestionIdx(0);
     setSelectedAnswerId(null);
     setScore(0);
@@ -84,27 +87,48 @@ export const QuizzesView: React.FC<QuizzesViewProps> = ({
 
   return (
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">{t('quizzes.title')}</h1>
           <p className="text-sm text-slate-600">{t('quizzes.subtitle')}</p>
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start">
-          {readySpecies.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => restartQuiz(c.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                speciesId === c.id
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {getCreatureText(c.id).name}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-3 self-start">
+          {/* Level Selector */}
+          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+            {(['beginner', 'intermediate', 'advanced'] as LearningLevel[]).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => restartQuiz(undefined, lvl)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  learningLevel === lvl
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {t(`levels.${lvl}`)}
+              </button>
+            ))}
+          </div>
+
+          {/* Species Selector */}
+          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+            {readySpecies.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => restartQuiz(c.id)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  speciesId === c.id
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {getCreatureText(c.id).name}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -134,6 +158,7 @@ export const QuizzesView: React.FC<QuizzesViewProps> = ({
               isolatedStructureId={null}
               hiddenStructureIds={[]}
               ghostedStructureIds={[]}
+              labelTargetIds={selectedAnswerId ? [activeQuestion.targetStructureId] : []}
               explodeFactor={0}
               quality={quality}
               learningLevel={learningLevel}
@@ -148,7 +173,8 @@ export const QuizzesView: React.FC<QuizzesViewProps> = ({
             <div className="space-y-4">
               <div className="flex items-center justify-between text-xs text-slate-500">
                 <span className="tabular-nums font-medium">
-                  {t('quizzes.questionProgress')} {questionIdx + 1} / {speciesQuizzes.length}
+                  {t('quizzes.questionProgress')} {questionIdx + 1} / {speciesQuizzes.length} ·{' '}
+                  {t(`levels.${learningLevel}`)}
                 </span>
                 <span className="font-mono-tabular font-semibold text-teal-700">
                   {t('quizzes.score')}: {score}

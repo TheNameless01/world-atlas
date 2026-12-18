@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Search } from 'lucide-react';
 import { CREATURES } from '../creatures/registry';
-import { getStructuresBySpecies } from '../anatomy/structures';
+import { getStructuresForLevel } from '../anatomy/structures';
 import { normalizeSearchText, useI18n } from '../i18n/I18nProvider';
 import type { AnimalCategory } from '../types/anatomy';
 
@@ -83,7 +83,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           {filtered.map((creature) => {
             const text = getCreatureText(creature.id);
             const isAvailable = creature.availability === 'available';
-            const structCount = getStructuresBySpecies(creature.id).length;
+            const structCount = getStructuresForLevel(creature.id, 'advanced').length;
 
             return (
               <article

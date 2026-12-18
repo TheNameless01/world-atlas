@@ -2,7 +2,13 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { resolveDogMeshInfo } from '../anatomy/dogAssetMapping';
-import { getStructuresBySpecies } from '../anatomy/structures';
+import {
+  getBeginnerGroupColor,
+  getStructureById,
+  getStructuresBySpecies,
+  isLevelAtLeast,
+  resolveStructureForLevel,
+} from '../anatomy/structures';
 import { getCreatureById } from '../creatures/registry';
 import type {
   AnatomicalStructureMeta,
@@ -10,15 +16,23 @@ import type {
   CameraPreset,
   LayerState,
   LearningLevel,
+  ProjectedAnnotation,
   QualityLevel,
 } from '../types/anatomy';
-import { loadAnatomicalGLB, loadMultiSystemGLBs, type MeshMetaResolver } from './glbLoader';
+import {
+  loadAnatomicalGLB,
+  loadMultiSystemGLBs,
+  loadSystemLayerGLB,
+  type MeshMetaResolver,
+} from './glbLoader';
 import {
   SharedAnatomyMaterialPool,
   TissueMaterialCache,
   cloneTissueMaterial,
   setTissueOpacity,
   setTissueSelected,
+  type TissueKind,
+  type TissueSurfaceVariant,
 } from './materials';
 import { buildProceduralDog, buildProceduralSalmon } from './proceduralCreatures';
 
@@ -26,6 +40,7 @@ import { buildProceduralDog, buildProceduralSalmon } from './proceduralCreatures
 const _tmpVec = new THREE.Vector3();
 const _tmpTarget = new THREE.Vector3();
 const _tmpBox = new THREE.Box3();
+const _projVec = new THREE.Vector3();
 const HOVER_MARK = new THREE.Color('#C8902E');
 
 interface EngineCallbacks {
@@ -34,16 +49,20 @@ interface EngineCallbacks {
   onUserInteraction?: () => void;
   onLoadingChange?: (loading: boolean) => void;
   onError?: (errorMessage: string | null) => void;
+  onAnnotationsChange?: (annotations: ProjectedAnnotation[]) => void;
 }
 
 interface MeshEntry {
   mesh: THREE.Mesh;
+  leafStructureId: string;
   structureId: string;
   system: AnatomicalSystemId;
+  minMeshLevel?: LearningLevel;
   basePosition: THREE.Vector3;
   worldCenter: THREE.Vector3;
   explodeVector: THREE.Vector3;
-  baseMaterial: THREE.Material;
+  detailedMaterial: THREE.Material;
+  beginnerMaterial: THREE.Material | null;
   overrideMaterial: THREE.Material | null;
 }
 
@@ -99,6 +118,11 @@ export class AnatomyViewerEngine {
   private quality: QualityLevel = 'medium';
   private learningLevel: LearningLevel = 'beginner';
 
+  private loadedSystems = new Set<AnatomicalSystemId>();
+  private loadingSystems = new Set<AnatomicalSystemId>();
+  private salmonAdvancedLoaded = false;
+  private salmonAdvancedLoading = false;
+
   private meshEntries: MeshEntry[] = [];
   private structureMetaMap = new Map<string, AnatomicalStructureMeta>();
   private specimenCenter = new THREE.Vector3(0, 0.4, 0);
@@ -115,6 +139,9 @@ export class AnatomyViewerEngine {
   private isolatedStructureId: string | null = null;
   private hiddenStructureIds = new Set<string>();
   private ghostedStructureIds = new Set<string>();
+  private relatedHighlightIds = new Set<string>();
+  private labelTargetIds: string[] = [];
+  private lastProjectedKey = '';
 
   private targetExplode = 0;
   private currentExplode = 0;
@@ -203,7 +230,6 @@ export class AnatomyViewerEngine {
     this.controls.maxPolarAngle = Math.PI * 0.92;
     this.controls.target.set(0, 0.35, -0.02);
 
-    // Offline studio environment reflection (low-contrast dissection room lighting)
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.envRenderTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
     this.scene.environment = this.envRenderTarget.texture;
@@ -231,7 +257,6 @@ export class AnatomyViewerEngine {
     fillLight.position.set(2.2, 1.8, -2.0);
     this.scene.add(fillLight);
 
-    // Ground contact shadow + subtle laboratory reference grid
     this.groundShadowTex = createContactShadowTexture();
     const shadowGeo = new THREE.PlaneGeometry(1, 1);
     const shadowMat = new THREE.MeshBasicMaterial({
@@ -315,19 +340,20 @@ export class AnatomyViewerEngine {
     const hits = this.raycaster.intersectObjects(visibleMeshes, false);
     if (hits.length === 0) return null;
 
-    // Prefer opaque hits over ghosted/see-through context layers (Vet Atlas pattern)
+    // Prefer opaque hits over ghosted/see-through context layers
     let fallbackGhostId: string | null = null;
     for (const hit of hits) {
       const mesh = hit.object as THREE.Mesh;
-      const id = mesh.userData?.structureId as string | undefined;
-      if (!id) continue;
+      const leafId = (mesh.userData?.leafStructureId as string | undefined) || (mesh.userData?.structureId as string | undefined);
+      if (!leafId) continue;
+      const activeId = resolveStructureForLevel(leafId, this.learningLevel);
       const mat = mesh.material as THREE.Material & { transparent?: boolean; opacity?: number };
       const isSeeThrough = Boolean(mat.transparent) && (mat.opacity ?? 1) < 0.5;
       if (!isSeeThrough) {
-        return id;
+        return activeId;
       }
       if (!fallbackGhostId) {
-        fallbackGhostId = id;
+        fallbackGhostId = activeId;
       }
     }
     return fallbackGhostId;
@@ -365,6 +391,153 @@ export class AnatomyViewerEngine {
     }
   };
 
+  private computeBeginnerMaterial(mesh: THREE.Mesh, resolvedId: string): THREE.Material | null {
+    const kind = mesh.userData.tissueKind as TissueKind | undefined;
+    if (!kind) return null;
+    const groupColor = getBeginnerGroupColor(resolvedId);
+    if (!groupColor) return null;
+
+    const hasVertexColor = Boolean(mesh.userData.hasVertexColor);
+    const hasFibre = Boolean(mesh.userData.hasFibre);
+    const surfaceVariant = (mesh.userData.surfaceVariant as TissueSurfaceVariant | undefined) ?? 'default';
+
+    // Preserve natural vertex-colored muscle/skin details without darkening them
+    if (hasVertexColor && (kind === 'skin' || kind === 'muscle')) {
+      return null;
+    }
+
+    return this.tissueCache.get(kind, groupColor, hasVertexColor, hasFibre, surfaceVariant);
+  }
+
+  private indexSubtreeMeshes(subtree: THREE.Object3D) {
+    subtree.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      const leafStructureId = (obj.userData.structureId as string) || 'unknown';
+      obj.userData.leafStructureId = leafStructureId;
+      const system = (obj.userData.system as AnatomicalSystemId) || 'skeleton';
+      const meta = this.structureMetaMap.get(leafStructureId);
+      const activeStructureId = resolveStructureForLevel(leafStructureId, this.learningLevel);
+
+      _tmpBox.setFromObject(obj);
+      const worldCenter = _tmpBox.getCenter(new THREE.Vector3());
+      const radialDir = worldCenter.clone().sub(this.specimenCenter);
+      const fallbackExplode = meta ? new THREE.Vector3(...meta.explodeVector) : new THREE.Vector3();
+      const explodeVec = radialDir.multiplyScalar(0.85).addScaledVector(fallbackExplode, 0.35);
+
+      const detailedMaterial = (obj.userData.baseMaterial as THREE.Material) || obj.material;
+      const entry: MeshEntry = {
+        mesh: obj,
+        leafStructureId,
+        structureId: activeStructureId,
+        system,
+        minMeshLevel: meta?.minMeshLevel,
+        basePosition: obj.position.clone(),
+        worldCenter,
+        explodeVector: explodeVec,
+        detailedMaterial,
+        beginnerMaterial: null,
+        overrideMaterial: null,
+      };
+
+      if (this.currentExplode > 0.001) {
+        _tmpVec.copy(entry.explodeVector).multiplyScalar(this.currentExplode);
+        obj.position.copy(entry.basePosition).add(_tmpVec);
+      }
+
+      this.meshEntries.push(entry);
+    });
+  }
+
+  private async ensureDogSystemsLoaded(systems: AnatomicalSystemId[]) {
+    if (this.disposed || this.activeSpeciesId !== 'dog' || !this.activeSpeciesGroup) return;
+    const creature = getCreatureById('dog');
+    if (!creature?.systemGlbUrls) return;
+
+    const toFetch = systems.filter(
+      (sys) =>
+        creature.systemGlbUrls?.[sys] &&
+        !this.loadedSystems.has(sys) &&
+        !this.loadingSystems.has(sys),
+    );
+    if (toFetch.length === 0) return;
+
+    const seq = this.loadSequence;
+    const dogResolver: MeshMetaResolver = (meshName) => resolveDogMeshInfo(meshName);
+    toFetch.forEach((s) => this.loadingSystems.add(s));
+
+    try {
+      const results = await Promise.all(
+        toFetch.map(async (sys) => {
+          const url = creature.systemGlbUrls![sys]!;
+          const sysGroup = await loadSystemLayerGLB(sys, url, this.tissueCache, dogResolver);
+          return { sys, sysGroup };
+        }),
+      );
+
+      if (this.disposed || seq !== this.loadSequence || !this.activeSpeciesGroup) {
+        results.forEach(({ sysGroup }) => this.disposeGroupGeometries(sysGroup));
+        return;
+      }
+
+      for (const { sys, sysGroup } of results) {
+        this.loadedSystems.add(sys);
+        this.activeSpeciesGroup.add(sysGroup);
+        sysGroup.updateMatrixWorld(true);
+        this.indexSubtreeMeshes(sysGroup);
+      }
+
+      if (!this.isSoftwareGl) {
+        this.renderer.compile(this.scene, this.camera);
+      }
+      this.applyVisualStates();
+      this.requestRender();
+    } catch (err) {
+      console.warn('Lazy dog system GLB load failed:', err);
+    } finally {
+      toFetch.forEach((s) => this.loadingSystems.delete(s));
+    }
+  }
+
+  private async ensureSalmonAdvancedDetailsLoaded() {
+    if (
+      this.disposed ||
+      this.activeSpeciesId !== 'salmon' ||
+      !this.activeSpeciesGroup ||
+      this.salmonAdvancedLoaded ||
+      this.salmonAdvancedLoading
+    ) {
+      return;
+    }
+
+    const seq = this.loadSequence;
+    this.salmonAdvancedLoading = true;
+    try {
+      const { attachSalmonAdvancedDetails } = await import('./salmonAdvancedBuilder');
+      if (this.disposed || seq !== this.loadSequence || !this.activeSpeciesGroup) {
+        return;
+      }
+      const addedMeshes = attachSalmonAdvancedDetails(
+        this.activeSpeciesGroup,
+        this.tissueCache,
+        this.quality,
+      );
+      this.activeSpeciesGroup.updateMatrixWorld(true);
+      for (const mesh of addedMeshes) {
+        this.indexSubtreeMeshes(mesh);
+      }
+      this.salmonAdvancedLoaded = true;
+      if (!this.isSoftwareGl) {
+        this.renderer.compile(this.scene, this.camera);
+      }
+      this.applyVisualStates();
+      this.requestRender();
+    } catch (err) {
+      console.warn('Lazy salmon advanced LOD import failed:', err);
+    } finally {
+      this.salmonAdvancedLoading = false;
+    }
+  }
+
   public async loadCreature(speciesId: string, forceRebuild = false) {
     if (this.disposed || !this.renderer) return;
     if (this.activeSpeciesId === speciesId && !forceRebuild) return;
@@ -392,12 +565,22 @@ export class AnatomyViewerEngine {
     const dogResolver: MeshMetaResolver = (meshName) => resolveDogMeshInfo(meshName);
 
     if (creature.systemGlbUrls) {
+      // Lazy per-system GLB loading: fetch only currently needed systems (always at least skeleton)
+      const neededSystems = (Object.keys(creature.systemGlbUrls) as AnatomicalSystemId[]).filter(
+        (sys) => sys === 'skeleton' || this.layerState[sys] !== 'hidden',
+      );
+      const initialUrls: Partial<Record<AnatomicalSystemId, string>> = {};
+      for (const sys of neededSystems) {
+        initialUrls[sys] = creature.systemGlbUrls[sys];
+      }
+
       try {
         group = await loadMultiSystemGLBs(
-          creature.systemGlbUrls,
+          initialUrls,
           this.tissueCache,
           speciesId === 'dog' ? dogResolver : undefined,
         );
+        neededSystems.forEach((sys) => this.loadedSystems.add(sys));
       } catch (err) {
         console.warn('Multi-GLB load failed, falling back to procedural geometry:', err);
         group = this.buildProceduralFallback(speciesId);
@@ -421,13 +604,12 @@ export class AnatomyViewerEngine {
     this.scene.add(group);
     group.updateMatrixWorld(true);
 
-    // Measure specimen bounds and index every mesh
+    // Measure specimen bounds before indexing
     const specimenBox = new THREE.Box3().setFromObject(group);
     specimenBox.getCenter(this.specimenCenter);
     const sizeVec = specimenBox.getSize(new THREE.Vector3());
     this.specimenDiagonal = Math.max(0.4, sizeVec.length());
 
-    // Adapt camera clipping, zoom bounds, shadow disc, and grid scale to specimen size
     this.camera.near = Math.max(0.01, this.specimenDiagonal * 0.012);
     this.camera.far = Math.max(25, this.specimenDiagonal * 18);
     this.camera.updateProjectionMatrix();
@@ -438,7 +620,11 @@ export class AnatomyViewerEngine {
       const footprintX = Math.max(0.6, sizeVec.x * 1.45);
       const footprintZ = Math.max(0.6, sizeVec.z * 1.45);
       this.groundShadowMesh.scale.set(footprintX, footprintZ, 1);
-      this.groundShadowMesh.position.set(this.specimenCenter.x, specimenBox.min.y + 0.001, this.specimenCenter.z);
+      this.groundShadowMesh.position.set(
+        this.specimenCenter.x,
+        specimenBox.min.y + 0.001,
+        this.specimenCenter.z,
+      );
     }
     if (this.gridHelper) {
       const gridScale = Math.max(0.55, this.specimenDiagonal / 1.8);
@@ -447,30 +633,11 @@ export class AnatomyViewerEngine {
     }
 
     this.meshEntries = [];
-    group.traverse((obj) => {
-      if (!(obj instanceof THREE.Mesh)) return;
-      const structureId = (obj.userData.structureId as string) || 'unknown';
-      const system = (obj.userData.system as AnatomicalSystemId) || 'skeleton';
-      const meta = this.structureMetaMap.get(structureId);
+    this.indexSubtreeMeshes(group);
 
-      _tmpBox.setFromObject(obj);
-      const worldCenter = _tmpBox.getCenter(new THREE.Vector3());
-      const radialDir = worldCenter.clone().sub(this.specimenCenter);
-      const fallbackExplode = meta ? new THREE.Vector3(...meta.explodeVector) : new THREE.Vector3();
-      // Combine radial centroid explosion (Vet Atlas pattern) with anatomical axis bias
-      const explodeVec = radialDir.multiplyScalar(0.85).addScaledVector(fallbackExplode, 0.35);
-
-      this.meshEntries.push({
-        mesh: obj,
-        structureId,
-        system,
-        basePosition: obj.position.clone(),
-        worldCenter,
-        explodeVector: explodeVec,
-        baseMaterial: obj.userData.baseMaterial || obj.material,
-        overrideMaterial: null,
-      });
-    });
+    if (speciesId === 'salmon' && this.learningLevel === 'advanced') {
+      await this.ensureSalmonAdvancedDetailsLoaded();
+    }
 
     if (!this.isSoftwareGl) {
       this.renderer.compile(this.scene, this.camera);
@@ -479,6 +646,7 @@ export class AnatomyViewerEngine {
     this.applyVisualStates();
     this.setCameraPreset('iso', true);
     this.renderer.render(this.scene, this.camera);
+    this.emitProjectedAnnotations();
     this.callbacks.onLoadingChange?.(false);
     this.requestRender();
   }
@@ -506,6 +674,10 @@ export class AnatomyViewerEngine {
       }
     }
     this.meshEntries = [];
+    this.loadedSystems.clear();
+    this.loadingSystems.clear();
+    this.salmonAdvancedLoaded = false;
+    this.salmonAdvancedLoading = false;
     if (this.activeSpeciesGroup) {
       this.scene.remove(this.activeSpeciesGroup);
       this.disposeGroupGeometries(this.activeSpeciesGroup);
@@ -513,10 +685,23 @@ export class AnatomyViewerEngine {
     }
     this.activeSpeciesId = null;
     this.hoveredStructureId = null;
+    this.lastProjectedKey = '';
+    this.callbacks.onAnnotationsChange?.([]);
   }
 
   public setLayerState(next: LayerState) {
     this.layerState = { ...next };
+
+    // Trigger lazy loading of any Dog GLB system that just became visible/ghost
+    if (this.activeSpeciesId === 'dog') {
+      const needed = (Object.keys(next) as AnatomicalSystemId[]).filter(
+        (sys) => next[sys] !== 'hidden' && !this.loadedSystems.has(sys),
+      );
+      if (needed.length > 0) {
+        void this.ensureDogSystemsLoaded(needed);
+      }
+    }
+
     this.applyVisualStates();
     this.requestRender();
   }
@@ -545,6 +730,17 @@ export class AnatomyViewerEngine {
     this.requestRender();
   }
 
+  public setRelatedHighlightIds(ids: string[]) {
+    this.relatedHighlightIds = new Set(ids);
+    this.applyVisualStates();
+    this.requestRender();
+  }
+
+  public setLabelTargetIds(ids: string[]) {
+    this.labelTargetIds = ids;
+    this.emitProjectedAnnotations();
+  }
+
   public setExplodeFactor(factor: number) {
     this.targetExplode = THREE.MathUtils.clamp(factor, 0, 1);
     this.requestRender();
@@ -562,6 +758,17 @@ export class AnatomyViewerEngine {
     if (this.learningLevel === level) return;
     this.learningLevel = level;
     this.materialPool.updateForLevel(level);
+
+    // Re-roll every mesh's active structureId for the new level
+    for (const entry of this.meshEntries) {
+      entry.structureId = resolveStructureForLevel(entry.leafStructureId, level);
+      entry.beginnerMaterial = null;
+    }
+
+    if (this.activeSpeciesId === 'salmon' && level === 'advanced' && !this.salmonAdvancedLoaded) {
+      void this.ensureSalmonAdvancedDetailsLoaded();
+    }
+
     this.applyVisualStates();
     this.requestRender();
   }
@@ -654,14 +861,23 @@ export class AnatomyViewerEngine {
     }
   }
 
-  public focusStructure(structureId: string) {
-    const meta = this.structureMetaMap.get(structureId);
+  public async focusStructure(structureId: string) {
+    const meta = this.structureMetaMap.get(structureId) ?? getStructureById(structureId);
     if (!meta) return;
 
+    if (this.activeSpeciesId === 'dog' && !this.loadedSystems.has(meta.system)) {
+      await this.ensureDogSystemsLoaded([meta.system]);
+    }
+    if (this.activeSpeciesId === 'salmon' && this.learningLevel === 'advanced' && !this.salmonAdvancedLoaded) {
+      await this.ensureSalmonAdvancedDetailsLoaded();
+    }
+
+    const activeTargetId = resolveStructureForLevel(structureId, this.learningLevel);
     const box = new THREE.Box3();
     let found = false;
     for (const entry of this.meshEntries) {
-      if (entry.structureId === structureId) {
+      if (entry.structureId === activeTargetId || entry.leafStructureId === structureId) {
+        if (!isLevelAtLeast(this.learningLevel, entry.minMeshLevel)) continue;
         box.expandByObject(entry.mesh);
         found = true;
       }
@@ -693,33 +909,51 @@ export class AnatomyViewerEngine {
   }
 
   private applyVisualStates() {
-    for (const entry of this.meshEntries) {
-      const { mesh, structureId, system, baseMaterial } = entry;
+    const isBeginner = this.learningLevel === 'beginner';
 
-      let isVisible = true;
-      if (this.isolatedStructureId) {
-        isVisible = structureId === this.isolatedStructureId;
-      } else {
-        if (this.hiddenStructureIds.has(structureId)) {
-          isVisible = false;
-        } else if (this.layerState[system] === 'hidden') {
-          isVisible = false;
+    for (const entry of this.meshEntries) {
+      const { mesh, structureId, system, minMeshLevel, detailedMaterial } = entry;
+
+      let isVisible = isLevelAtLeast(this.learningLevel, minMeshLevel);
+      if (isVisible) {
+        if (this.isolatedStructureId) {
+          isVisible =
+            structureId === this.isolatedStructureId ||
+            this.relatedHighlightIds.has(structureId);
+        } else {
+          if (this.hiddenStructureIds.has(structureId)) {
+            isVisible = false;
+          } else if (this.layerState[system] === 'hidden') {
+            isVisible = false;
+          }
         }
       }
 
       mesh.visible = isVisible;
       if (!isVisible) continue;
 
+      let activeBaseMat = detailedMaterial;
+      if (isBeginner) {
+        if (!entry.beginnerMaterial) {
+          entry.beginnerMaterial = this.computeBeginnerMaterial(mesh, structureId);
+        }
+        if (entry.beginnerMaterial) {
+          activeBaseMat = entry.beginnerMaterial;
+        }
+      }
+
       const isSelected = structureId === this.selectedStructureId;
+      const isRelated = !isSelected && this.relatedHighlightIds.has(structureId);
       const isHovered = structureId === this.hoveredStructureId;
       const isGhost =
         !isSelected &&
+        !isRelated &&
         !this.isolatedStructureId &&
         (this.layerState[system] === 'ghost' || this.ghostedStructureIds.has(structureId));
 
-      if (!isSelected && !isHovered && !isGhost) {
-        if (mesh.material !== baseMaterial) {
-          mesh.material = baseMaterial;
+      if (!isSelected && !isRelated && !isHovered && !isGhost) {
+        if (mesh.material !== activeBaseMat) {
+          mesh.material = activeBaseMat;
         }
         if (entry.overrideMaterial) {
           entry.overrideMaterial.dispose();
@@ -730,15 +964,25 @@ export class AnatomyViewerEngine {
         continue;
       }
 
+      // If switching between beginner and non-beginner base materials while highlighted, rebuild override cleanly
+      if (entry.overrideMaterial) {
+        const srcHex = (activeBaseMat.userData?.tissueMeta?.baseHex as string | undefined) ?? '';
+        const ovHex = (entry.overrideMaterial.userData?.tissueMeta?.baseHex as string | undefined) ?? '';
+        if (srcHex !== ovHex) {
+          entry.overrideMaterial.dispose();
+          entry.overrideMaterial = null;
+        }
+      }
+
       if (!entry.overrideMaterial) {
         entry.overrideMaterial =
-          baseMaterial instanceof THREE.MeshPhysicalMaterial &&
-          baseMaterial.userData?.tissueMeta
-            ? cloneTissueMaterial(baseMaterial)
-            : (baseMaterial as THREE.MeshStandardMaterial).clone();
+          activeBaseMat instanceof THREE.MeshPhysicalMaterial &&
+          activeBaseMat.userData?.tissueMeta
+            ? cloneTissueMaterial(activeBaseMat)
+            : (activeBaseMat as THREE.MeshStandardMaterial).clone();
       }
       const mat = entry.overrideMaterial as THREE.MeshStandardMaterial;
-      const src = baseMaterial as THREE.MeshStandardMaterial;
+      const src = activeBaseMat as THREE.MeshStandardMaterial;
       mat.color.copy(src.color);
 
       const hasTissueShader = Boolean(mat.userData?.tissueMeta);
@@ -752,6 +996,21 @@ export class AnatomyViewerEngine {
         } else {
           mat.emissive.setHex(0x0d9488);
           mat.emissiveIntensity = 0.5;
+          mat.transparent = false;
+          mat.opacity = 1;
+          mat.depthWrite = true;
+        }
+        mesh.castShadow = !this.isSoftwareGl;
+        mesh.renderOrder = 2;
+      } else if (isRelated) {
+        if (hasTissueShader) {
+          setTissueSelected(mat, false);
+          setTissueOpacity(mat, 1);
+          mat.emissive.setHex(0xd97706);
+          mat.emissiveIntensity = 0.22;
+        } else {
+          mat.emissive.setHex(0xd97706);
+          mat.emissiveIntensity = 0.35;
           mat.transparent = false;
           mat.opacity = 1;
           mat.depthWrite = true;
@@ -793,6 +1052,81 @@ export class AnatomyViewerEngine {
 
       mat.needsUpdate = true;
       mesh.material = mat;
+    }
+
+    this.emitProjectedAnnotations();
+  }
+
+  private emitProjectedAnnotations() {
+    if (!this.callbacks.onAnnotationsChange || !this.renderer) return;
+    if (this.labelTargetIds.length === 0 || this.meshEntries.length === 0) {
+      if (this.lastProjectedKey !== '') {
+        this.lastProjectedKey = '';
+        this.callbacks.onAnnotationsChange([]);
+      }
+      return;
+    }
+
+    const width = this.container.clientWidth;
+    const height = this.container.clientHeight;
+    if (width < 40 || height < 40) return;
+
+    this.camera.updateMatrixWorld();
+
+    const rawAnnotations: ProjectedAnnotation[] = [];
+    for (const targetId of this.labelTargetIds) {
+      _tmpBox.makeEmpty();
+      let found = false;
+      for (const entry of this.meshEntries) {
+        if (entry.mesh.visible && entry.structureId === targetId) {
+          _tmpBox.expandByObject(entry.mesh);
+          found = true;
+        }
+      }
+      if (!found) continue;
+
+      _tmpBox.getCenter(_projVec);
+      // Anchor slightly above upper-center of structure for clean leader line
+      _projVec.y = THREE.MathUtils.lerp(_projVec.y, _tmpBox.max.y, 0.55);
+      _projVec.project(this.camera);
+
+      if (_projVec.z < -1 || _projVec.z > 1) continue;
+      const sx = ((_projVec.x + 1) * 0.5) * width;
+      const sy = ((1 - _projVec.y) * 0.5) * height;
+      if (sx < 28 || sx > width - 28 || sy < 24 || sy > height - 30) continue;
+
+      const isSelected = targetId === this.selectedStructureId;
+      const isRelated = !isSelected && this.relatedHighlightIds.has(targetId);
+      rawAnnotations.push({
+        structureId: targetId,
+        x: Math.round(sx),
+        y: Math.round(sy),
+        isSelected,
+        isRelated,
+      });
+    }
+
+    // Simple vertical collision avoidance so pins remain legible
+    const placed: ProjectedAnnotation[] = [];
+    for (const pin of rawAnnotations) {
+      let py = pin.y;
+      for (const prev of placed) {
+        if (Math.abs(pin.x - prev.x) < 110 && Math.abs(py - prev.y) < 28) {
+          py = prev.y + (py >= prev.y ? 28 : -28);
+        }
+      }
+      if (py >= 24 && py <= height - 36) {
+        placed.push({ ...pin, y: py });
+      }
+    }
+
+    const key = placed
+      .map((a) => `${a.structureId}:${Math.round(a.x / 2)}:${Math.round(a.y / 2)}:${a.isSelected ? 1 : 0}`)
+      .join('|');
+
+    if (key !== this.lastProjectedKey) {
+      this.lastProjectedKey = key;
+      this.callbacks.onAnnotationsChange(placed);
     }
   }
 
@@ -908,6 +1242,7 @@ export class AnatomyViewerEngine {
       }
 
       this.renderer.render(this.scene, this.camera);
+      this.emitProjectedAnnotations();
 
       const done = () => {
         this.renderBusy = false;

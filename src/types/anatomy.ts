@@ -52,18 +52,46 @@ export interface SourceReference {
   license: string;
 }
 
+export type AnatomicalRegionId =
+  | 'head-neck'
+  | 'trunk-axial'
+  | 'forelimb'
+  | 'hindlimb'
+  | 'tail-pelvic'
+  | 'cardiorespiratory'
+  | 'digestive'
+  | 'urogenital'
+  | 'nervous-sensory'
+  | 'integument'
+  | 'fins-propulsion';
+
 export interface AnatomicalStructureMeta {
   id: string;
   speciesId: string;
   scientificName: string;
   parentId?: string;
   system: AnatomicalSystemId;
+  region: AnatomicalRegionId;
+  /** Levels in which this structure is exposed as an individually selectable node. */
+  visibleInLevels: LearningLevel[];
+  /** Minimum level required for this structure's 3D meshes to appear (hidden below this level). */
+  minMeshLevel?: LearningLevel;
+  /** Simplified color applied when acting as a Beginner grouped anatomical unit. */
+  beginnerGroupColor?: string;
   meshIdentifiers: string[];
   relatedIds: string[];
   sourceRefIds: string[];
   accuracyStatus: AnatomicalAccuracyStatus;
   explodeVector: [number, number, number];
   cameraFocusOffset: [number, number, number];
+}
+
+export interface ProjectedAnnotation {
+  structureId: string;
+  x: number;
+  y: number;
+  isSelected: boolean;
+  isRelated: boolean;
 }
 
 export type TissueKind = 'bone' | 'muscle' | 'organ' | 'skin';

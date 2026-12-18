@@ -14,14 +14,14 @@ const CLAWS_COLOR = '#3A322C';
 const EYES_COLOR = '#EDE6DC';
 
 const VISCERAL_COLOR_MAP: Record<string, string> = {
-  'brain_cerebrum': '#D8B7AA',
-  'brain_cerebellum': '#D8B7AA',
-  'brain_brainstem': '#D8B7AA',
-  'heart': '#8E4535',
-  'aorta': '#BE2A22',
-  'venae-cavae': '#2F4785',
-  'pulmonary-trunk': '#5574B8',
-  'pulmonary-veins': '#D0586A',
+  'brain_cerebrum': '#E0B9AF',
+  'brain_cerebellum': '#D1A499',
+  'brain_brainstem': '#C79B90',
+  'heart': '#94322B',
+  'aorta': '#C62B23',
+  'venae-cavae': '#2E4D91',
+  'pulmonary-trunk': '#4C6EB5',
+  'pulmonary-veins': '#D05368',
   'lungs_L': '#E3A3A0',
   'lungs_R': '#E3A3A0',
   'trachea': '#E6D7C3',
@@ -94,62 +94,97 @@ function stripSideAndSubpart(raw: string): string {
   return raw.replace(/_(L|R)$/, '').replace(/_/g, '-');
 }
 
+const MUSCLE_PREFIX_TO_STRUCTURE: [string, string][] = [
+  ['flexor-digitorum-superficialis-pelvic', 'dog-musc-flexor-digitorum-superficialis-pelvic'],
+  ['flexor-digitorum-profundus-pelvic', 'dog-musc-flexor-digitorum-profundus-pelvic'],
+  ['extensor-digitorum-communis', 'dog-musc-extensor-digitorum-communis'],
+  ['extensor-digitorum-lateralis', 'dog-musc-extensor-digitorum-lateralis'],
+  ['extensor-digitorum-longus', 'dog-musc-extensor-digitorum-longus'],
+  ['extensor-carpi-radialis', 'dog-musc-extensor-carpi-radialis'],
+  ['flexor-carpi-ulnaris', 'dog-musc-flexor-carpi-ulnaris'],
+  ['obliquus-externus-abdominis', 'dog-musc-obliquus-externus-abdominis'],
+  ['tensor-fasciae-latae', 'dog-musc-tensor-fasciae-latae'],
+  ['gluteus-superficialis', 'dog-musc-gluteus-superficialis'],
+  ['quadriceps-femoris', 'dog-musc-quadriceps-femoris'],
+  ['brachiocephalicus', 'dog-musc-brachiocephalicus'],
+  ['sternocephalicus', 'dog-musc-sternocephalicus'],
+  ['omotransversarius', 'dog-musc-omotransversarius'],
+  ['serratus-ventralis', 'dog-musc-serratus-ventralis'],
+  ['obturator-externus', 'dog-musc-obturator-externus'],
+  ['obturator-internus', 'dog-musc-obturator-internus'],
+  ['quadratus-femoris', 'dog-musc-quadratus-femoris'],
+  ['tibialis-cranialis', 'dog-musc-tibialis-cranialis'],
+  ['latissimus-dorsi', 'dog-musc-latissimus-dorsi'],
+  ['rectus-abdominis', 'dog-musc-rectus-abdominis'],
+  ['semimembranosus', 'dog-musc-semimembranosus'],
+  ['semitendinosus', 'dog-musc-semitendinosus'],
+  ['gluteus-profundus', 'dog-musc-gluteus-profundus'],
+  ['fibularis-longus', 'dog-musc-fibularis-longus'],
+  ['triceps-brachii', 'dog-musc-triceps-brachii'],
+  ['biceps-brachii', 'dog-musc-biceps-brachii'],
+  ['biceps-femoris', 'dog-musc-biceps-femoris'],
+  ['gluteus-medius', 'dog-musc-gluteus-medius'],
+  ['supraspinatus', 'dog-musc-supraspinatus'],
+  ['infraspinatus', 'dog-musc-infraspinatus'],
+  ['gastrocnemius', 'dog-musc-gastrocnemius'],
+  ['pectorales', 'dog-musc-pectoral'],
+  ['temporalis', 'dog-musc-temporalis'],
+  ['deltoideus', 'dog-musc-deltoideus'],
+  ['brachialis', 'dog-musc-brachialis'],
+  ['trapezius', 'dog-musc-trapezius'],
+  ['diaphragm', 'dog-musc-diaphragm'],
+  ['iliopsoas', 'dog-musc-iliopsoas'],
+  ['pectineus', 'dog-musc-pectineus'],
+  ['popliteus', 'dog-musc-popliteus'],
+  ['masseter', 'dog-musc-masseter'],
+  ['adductor', 'dog-musc-adductor'],
+  ['gracilis', 'dog-musc-gracilis'],
+  ['sartorius', 'dog-musc-sartorius'],
+  ['epaxial', 'dog-musc-epaxial'],
+  ['gemelli', 'dog-musc-gemelli'],
+];
+
+/**
+ * Resolves any GLB mesh name from public/models/dog/*.glb to its finest anatomical
+ * leaf structure ID (102 Dog structures at Advanced level). AnatomyViewerEngine
+ * rolls leaf IDs up to Beginner/Intermediate groups dynamically.
+ */
 export function resolveDogMeshInfo(meshName: string): ResolvedDogMeshInfo {
   if (meshName.startsWith('dog_skeletal_')) {
     const sub = meshName.slice('dog_skeletal_'.length);
-    let structureId = 'dog-skel-spine';
+    let structureId = 'dog-skel-vertebrae-thoracic';
 
-    if (sub === 'skull' || sub === 'mandible' || sub === 'hyoid') {
-      structureId = 'dog-skel-skull';
-    } else if (
-      sub === 'atlas' ||
-      sub === 'axis' ||
-      sub === 'vertebra-c7' ||
-      sub.startsWith('vertebrae-cervical')
-    ) {
-      structureId = 'dog-skel-cervical';
-    } else if (
-      sub.startsWith('vertebrae-thoracic') ||
-      sub === 'vertebra-l1' ||
-      sub.startsWith('vertebrae-lumbar') ||
-      sub === 'sacrum'
-    ) {
-      structureId = 'dog-skel-spine';
-    } else if (
-      sub.startsWith('ribs') ||
-      sub === 'manubrium' ||
-      sub.startsWith('sternum')
-    ) {
-      structureId = 'dog-skel-ribcage';
-    } else if (sub.startsWith('scapula')) {
-      structureId = 'dog-skel-scapula';
-    } else if (
-      sub.startsWith('humerus') ||
-      sub.startsWith('radius') ||
-      sub.startsWith('ulna')
-    ) {
-      structureId = 'dog-skel-forelimb';
-    } else if (sub.startsWith('os-coxae') || sub === 'os-penis') {
-      structureId = 'dog-skel-pelvis';
-    } else if (
-      sub.startsWith('femur') ||
-      sub.startsWith('patella') ||
-      sub.startsWith('tibia') ||
-      sub.startsWith('fibula')
-    ) {
-      structureId = 'dog-skel-hindlimb';
-    } else if (sub.startsWith('vertebrae-caudal')) {
-      structureId = 'dog-skel-tail';
-    } else if (
-      sub.startsWith('carpus') ||
-      sub.startsWith('metacarpus') ||
-      sub.startsWith('phalanges-thoracic') ||
-      sub.startsWith('tarsus') ||
-      sub.startsWith('metatarsus') ||
-      sub.startsWith('phalanges-pelvic')
-    ) {
-      structureId = 'dog-skel-paws';
-    }
+    if (sub === 'skull') structureId = 'dog-skel-cranium';
+    else if (sub === 'mandible') structureId = 'dog-skel-mandible';
+    else if (sub === 'hyoid') structureId = 'dog-skel-hyoid';
+    else if (sub === 'atlas') structureId = 'dog-skel-atlas';
+    else if (sub === 'axis') structureId = 'dog-skel-axis';
+    else if (sub.startsWith('vertebrae-cervical')) structureId = 'dog-skel-vertebrae-cervical';
+    else if (sub === 'vertebra-c7') structureId = 'dog-skel-vertebra-c7';
+    else if (sub.startsWith('vertebrae-thoracic')) structureId = 'dog-skel-vertebrae-thoracic';
+    else if (sub === 'vertebra-l1') structureId = 'dog-skel-vertebra-l1';
+    else if (sub.startsWith('vertebrae-lumbar')) structureId = 'dog-skel-vertebrae-lumbar';
+    else if (sub === 'sacrum') structureId = 'dog-skel-sacrum';
+    else if (sub.startsWith('vertebrae-caudal')) structureId = 'dog-skel-tail';
+    else if (sub.startsWith('ribs')) structureId = 'dog-skel-ribs';
+    else if (sub === 'manubrium') structureId = 'dog-skel-manubrium';
+    else if (sub.startsWith('sternum')) structureId = 'dog-skel-sternum';
+    else if (sub.startsWith('scapula')) structureId = 'dog-skel-scapula';
+    else if (sub.startsWith('humerus')) structureId = 'dog-skel-humerus';
+    else if (sub.startsWith('radius')) structureId = 'dog-skel-radius';
+    else if (sub.startsWith('ulna')) structureId = 'dog-skel-ulna';
+    else if (sub.startsWith('carpus')) structureId = 'dog-skel-carpus';
+    else if (sub.startsWith('metacarpus')) structureId = 'dog-skel-metacarpus';
+    else if (sub.startsWith('phalanges-thoracic')) structureId = 'dog-skel-phalanges-thoracic';
+    else if (sub.startsWith('os-coxae')) structureId = 'dog-skel-os-coxae';
+    else if (sub === 'os-penis') structureId = 'dog-skel-os-penis';
+    else if (sub.startsWith('femur')) structureId = 'dog-skel-femur';
+    else if (sub.startsWith('patella')) structureId = 'dog-skel-patella';
+    else if (sub.startsWith('tibia')) structureId = 'dog-skel-tibia';
+    else if (sub.startsWith('fibula')) structureId = 'dog-skel-fibula';
+    else if (sub.startsWith('tarsus')) structureId = 'dog-skel-tarsus';
+    else if (sub.startsWith('metatarsus')) structureId = 'dog-skel-metatarsus';
+    else if (sub.startsWith('phalanges-pelvic')) structureId = 'dog-skel-phalanges-pelvic';
 
     return {
       structureId,
@@ -164,46 +199,8 @@ export function resolveDogMeshInfo(meshName: string): ResolvedDogMeshInfo {
     const sub = meshName.slice('dog_muscular_'.length);
     const colorEntry = MUSCULAR_COLOR_BY_PREFIX.find(([prefix]) => sub.startsWith(prefix));
     const colorHex = colorEntry ? colorEntry[1] : '#A3433A';
-    let structureId = 'dog-musc-dorsal';
-
-    if (sub.startsWith('temporalis') || sub.startsWith('masseter')) {
-      structureId = 'dog-musc-head';
-    } else if (
-      sub.startsWith('brachiocephalicus') ||
-      sub.startsWith('sternocephalicus') ||
-      sub.startsWith('omotransversarius')
-    ) {
-      structureId = 'dog-musc-neck';
-    } else if (
-      sub.startsWith('trapezius') ||
-      sub.startsWith('latissimus-dorsi') ||
-      sub.startsWith('epaxial') ||
-      sub.startsWith('serratus-ventralis')
-    ) {
-      structureId = 'dog-musc-dorsal';
-    } else if (sub.startsWith('pectorales')) {
-      structureId = 'dog-musc-pectoral';
-    } else if (
-      sub.startsWith('obliquus-externus-abdominis') ||
-      sub.startsWith('rectus-abdominis') ||
-      sub === 'diaphragm'
-    ) {
-      structureId = 'dog-musc-abdominal';
-    } else if (
-      sub.startsWith('deltoideus') ||
-      sub.startsWith('supraspinatus') ||
-      sub.startsWith('infraspinatus') ||
-      sub.startsWith('triceps-brachii') ||
-      sub.startsWith('biceps-brachii') ||
-      sub.startsWith('brachialis') ||
-      sub.startsWith('extensor-carpi-radialis') ||
-      sub.startsWith('extensor-digitorum-communis') ||
-      sub.startsWith('flexor-carpi-ulnaris')
-    ) {
-      structureId = 'dog-musc-forelimb';
-    } else {
-      structureId = 'dog-musc-hindlimb';
-    }
+    const match = MUSCLE_PREFIX_TO_STRUCTURE.find(([prefix]) => sub.startsWith(prefix));
+    const structureId = match ? match[1] : 'dog-musc-epaxial';
 
     return {
       structureId,
@@ -217,39 +214,29 @@ export function resolveDogMeshInfo(meshName: string): ResolvedDogMeshInfo {
   if (meshName.startsWith('dog_visceral_')) {
     const sub = meshName.slice('dog_visceral_'.length);
     const colorHex = VISCERAL_COLOR_MAP[sub] ?? '#C27D72';
-    let structureId = 'dog-org-intestines';
+    let structureId = 'dog-org-small-intestine';
 
-    if (sub.startsWith('brain_')) {
-      structureId = 'dog-org-brain';
-    } else if (sub.startsWith('lungs_') || sub === 'trachea' || sub.startsWith('thyroid_')) {
-      structureId = 'dog-org-lungs';
-    } else if (
-      sub === 'heart' ||
-      sub === 'aorta' ||
-      sub === 'venae-cavae' ||
-      sub === 'pulmonary-trunk' ||
-      sub === 'pulmonary-veins'
-    ) {
-      structureId = 'dog-org-heart';
-    } else if (sub === 'liver') {
-      structureId = 'dog-org-liver';
-    } else if (sub === 'stomach' || sub === 'esophagus') {
-      structureId = 'dog-org-stomach';
-    } else if (
-      sub === 'small-intestine' ||
-      sub === 'large-intestine' ||
-      sub === 'pancreas'
-    ) {
-      structureId = 'dog-org-intestines';
-    } else if (sub === 'spleen') {
-      structureId = 'dog-org-spleen';
-    } else if (
-      sub.startsWith('kidneys_') ||
-      sub === 'urinary-bladder' ||
-      sub === 'prostate'
-    ) {
-      structureId = 'dog-org-kidneys';
-    }
+    if (sub === 'brain_cerebrum') structureId = 'dog-org-brain-cerebrum';
+    else if (sub === 'brain_cerebellum') structureId = 'dog-org-brain-cerebellum';
+    else if (sub === 'brain_brainstem') structureId = 'dog-org-brain-brainstem';
+    else if (sub.startsWith('lungs_')) structureId = 'dog-org-lungs';
+    else if (sub === 'trachea') structureId = 'dog-org-trachea';
+    else if (sub.startsWith('thyroid_')) structureId = 'dog-org-thyroid';
+    else if (sub === 'heart') structureId = 'dog-org-heart';
+    else if (sub === 'aorta') structureId = 'dog-org-aorta';
+    else if (sub === 'venae-cavae') structureId = 'dog-org-venae-cavae';
+    else if (sub === 'pulmonary-trunk') structureId = 'dog-org-pulmonary-trunk';
+    else if (sub === 'pulmonary-veins') structureId = 'dog-org-pulmonary-veins';
+    else if (sub === 'liver') structureId = 'dog-org-liver';
+    else if (sub === 'esophagus') structureId = 'dog-org-esophagus';
+    else if (sub === 'stomach') structureId = 'dog-org-stomach';
+    else if (sub === 'pancreas') structureId = 'dog-org-pancreas';
+    else if (sub === 'spleen') structureId = 'dog-org-spleen';
+    else if (sub === 'small-intestine') structureId = 'dog-org-small-intestine';
+    else if (sub === 'large-intestine') structureId = 'dog-org-large-intestine';
+    else if (sub.startsWith('kidneys_')) structureId = 'dog-org-kidneys';
+    else if (sub === 'urinary-bladder') structureId = 'dog-org-urinary-bladder';
+    else if (sub === 'prostate') structureId = 'dog-org-prostate';
 
     return {
       structureId,

@@ -22,7 +22,8 @@ const SALMONID_PROFILE: [number, number, number, number][] = [
   [1.0, 0.0562, 0.054, 0.015],
 ];
 
-const SL = 1.65;
+export const SALMON_SL = 1.65;
+const SL = SALMON_SL;
 const X_SNOUT = -0.92;
 const Y_AXIS = 0.54;
 const OP_U = 0.235;
@@ -62,29 +63,34 @@ function sampleProfileCol(u: number, col: 1 | 2 | 3): number {
   return catmullRom(get(i - 1), get(i), get(i + 1), get(i + 2), t);
 }
 
-function xAt(u: number): number {
+export function salmonXAt(u: number): number {
   return X_SNOUT + u * SL;
 }
 
-function topAt(u: number): number {
+export function salmonTopAt(u: number): number {
   return sampleProfileCol(u, 1) * SL;
 }
 
-function botAt(u: number): number {
+export function salmonBotAt(u: number): number {
   return sampleProfileCol(u, 2) * SL;
 }
 
-function hwAt(u: number): number {
+export function salmonHwAt(u: number): number {
   return sampleProfileCol(u, 3) * SL;
 }
 
-function ycAt(u: number): number {
-  return Y_AXIS + (topAt(u) - botAt(u)) * 0.5;
+export function salmonYcAt(u: number): number {
+  return Y_AXIS + (salmonTopAt(u) - salmonBotAt(u)) * 0.5;
 }
 
-function hdAt(u: number): number {
-  return (topAt(u) + botAt(u)) * 0.5;
+export function salmonHdAt(u: number): number {
+  return (salmonTopAt(u) + salmonBotAt(u)) * 0.5;
 }
+
+const xAt = salmonXAt;
+const hwAt = salmonHwAt;
+const ycAt = salmonYcAt;
+const hdAt = salmonHdAt;
 
 function opEdgeU(e: number): number {
   const ec = THREE.MathUtils.clamp(e, -1.1, 1.1);
@@ -109,17 +115,14 @@ function evalSkinSurface(u: number, theta: number): { pos: THREE.Vector3; e: num
   const hd = hdAt(u);
   const hw = hwAt(u);
 
-  // Hydrodynamic teardrop cross-section: sharper dorsal keel, fuller mid-flank
   const keelTaper = 1.0 - 0.14 * e - 0.08 * e * e;
   let y = yc + e * hd;
   let z = sinT * hw * Math.max(0.35, keelTaper);
   let x = xAt(u);
 
-  // Gentle caudal peduncle lateral compression near tail
   const peduncleCompress = smoothstep(0.74, 0.98, u);
   z *= 1 - 0.14 * peduncleCompress * (1 - e * e * 0.4);
 
-  // Subtle operculum (gill cover) overlapping ridge on flanks
   const opE = opEdgeU(e);
   const flankMask = smoothstep(0.28, 0.65, Math.abs(sinT)) * (1 - smoothstep(0.72, 0.96, Math.abs(e)));
   if (u > 0.12 && u < opE + 0.025) {
@@ -127,7 +130,6 @@ function evalSkinSurface(u: number, theta: number): { pos: THREE.Vector3; e: num
     z += Math.sign(sinT) * opArch * flankMask * 0.008 * SL;
   }
 
-  // Slight socket recess around the orbital eye
   const dxEye = x - xAt(EYE_U);
   const dyEye = y - EYE_Y;
   const distEye = Math.hypot(dxEye, dyEye);
@@ -136,13 +138,14 @@ function evalSkinSurface(u: number, theta: number): { pos: THREE.Vector3; e: num
     z -= Math.sign(sinT) * socketDepth;
   }
 
-  // Subtle mouth line groove along jaw cleft
   if (u > 0.006 && u < 0.105) {
     const dyMouth = Math.abs(y - MOUTH_Y);
-    const lipMask = (1 - smoothstep(0.001, 0.008 * SL, dyMouth)) * smoothstep(0.006, 0.025, u) * (1 - smoothstep(0.08, 0.105, u));
+    const lipMask =
+      (1 - smoothstep(0.001, 0.008 * SL, dyMouth)) *
+      smoothstep(0.006, 0.025, u) *
+      (1 - smoothstep(0.08, 0.105, u));
     z *= 1 - lipMask * 0.14;
     if (u < 0.024 && y < MOUTH_Y) {
-      // Subtle Atlantic salmon lower jaw kype tip
       x -= (1 - u / 0.024) * 0.006 * SL;
     }
   }
@@ -150,7 +153,7 @@ function evalSkinSurface(u: number, theta: number): { pos: THREE.Vector3; e: num
   return { pos: new THREE.Vector3(x, y, z), e, sideSign: sinT };
 }
 
-function addSalmonMesh(
+export function addSalmonMesh(
   parent: THREE.Group,
   geometry: THREE.BufferGeometry,
   cache: TissueMaterialCache,
@@ -174,13 +177,18 @@ function addSalmonMesh(
   mesh.receiveShadow = true;
   mesh.userData.structureId = structureId;
   mesh.userData.system = system;
+  mesh.userData.tissueKind = kind;
+  mesh.userData.baseColorHex = hexColor;
+  mesh.userData.hasVertexColor = hasVertexColor;
+  mesh.userData.hasFibre = hasFibre;
+  mesh.userData.surfaceVariant = surfaceVariant;
   mesh.userData.baseMaterial = mat;
   mesh.layers.enable(1);
   parent.add(mesh);
   return mesh;
 }
 
-function makeTube(
+export function makeSalmonTube(
   points: [number, number, number][],
   radius: number,
   tubularSegments: number,
@@ -194,7 +202,7 @@ function makeTube(
   return new THREE.TubeGeometry(curve, tubularSegments, radius, radialSegments, closed);
 }
 
-function addSegment(
+export function addSalmonSegment(
   parent: THREE.Group,
   a: [number, number, number],
   b: [number, number, number],
@@ -256,7 +264,6 @@ function buildSalmonHullSegment(
   const colLip = new THREE.Color(0x4c5860);
   const tmp = new THREE.Color();
 
-  // Pre-seed deterministic salmonid spots on upper flank & operculum
   const spots: { u: number; e: number; r: number }[] = [];
   for (let s = 0; s < 72; s++) {
     const su = 0.16 + hash2(s, 1.3) * 0.76;
@@ -279,7 +286,6 @@ function buildSalmonHullSegment(
       const { pos, sideSign } = evalSkinSurface(u, theta);
       positions.push(pos.x, pos.y, pos.z);
 
-      // Countershading color gradient
       if (e >= 0.45) {
         tmp.copy(colUpper).lerp(colBack, smoothstep(0.45, 0.95, e));
       } else if (e >= -0.05) {
@@ -291,17 +297,20 @@ function buildSalmonHullSegment(
       }
 
       if (isHead) {
-        // Cheek rosy-silver blush + operculum rear dark crease + jaw lip line
-        const cheek = (1 - smoothstep(0.15, 0.55, Math.abs(e + 0.08))) * smoothstep(0.11, 0.19, u) * (1 - smoothstep(0.21, opU, u));
+        const cheek =
+          (1 - smoothstep(0.15, 0.55, Math.abs(e + 0.08))) *
+          smoothstep(0.11, 0.19, u) *
+          (1 - smoothstep(0.21, opU, u));
         tmp.lerp(colCheek, cheek * 0.34 * Math.abs(sideSign));
         const du = opU - u;
         if (du < 0.012 && Math.abs(sideSign) > 0.3) {
           tmp.multiplyScalar(0.84 + 0.16 * (du / 0.012));
         }
-        const lipZone = (1 - smoothstep(0.002, 0.01 * SL, Math.abs(pos.y - MOUTH_Y))) * (1 - smoothstep(0.075, 0.108, u));
+        const lipZone =
+          (1 - smoothstep(0.002, 0.01 * SL, Math.abs(pos.y - MOUTH_Y))) *
+          (1 - smoothstep(0.075, 0.108, u));
         tmp.lerp(colLip, lipZone * 0.55);
       } else {
-        // Overlapping body scales pattern (diamond lattice)
         const scalePhaseU = u * 86;
         const scalePhaseE = e * 24 + (Math.floor(scalePhaseU) % 2) * 0.5;
         const su = scalePhaseU - Math.floor(scalePhaseU) - 0.5;
@@ -310,12 +319,10 @@ function buildSalmonHullSegment(
         const scaleEdge = smoothstep(0.32, 0.55, rimDist);
         tmp.multiplyScalar(1.03 - scaleEdge * 0.09);
 
-        // Pale iridescent lateral line canal
         const latMask = (1 - smoothstep(0.015, 0.052, Math.abs(e))) * Math.abs(sideSign);
         tmp.lerp(colLatLine, latMask * 0.45);
       }
 
-      // Melanophore spots above lateral line (especially Atlantic salmon dorsal flank)
       if (e > 0.04 && Math.abs(sideSign) > 0.25) {
         const sideSeed = sideSign >= 0 ? 0 : 17;
         for (let s = 0; s < spots.length; s++) {
@@ -346,7 +353,6 @@ function buildSalmonHullSegment(
     }
   }
 
-  // Cap snout tip smoothly on head mesh, or peduncle base cleanly on body mesh
   if (isHead) {
     const snoutCenterIdx = positions.length / 3;
     positions.push(xAt(0), MOUTH_Y + 0.004 * SL, 0);
@@ -391,15 +397,14 @@ function buildRayedFinGeometry(
   const tmp = new THREE.Color();
 
   const numRays = rays.length;
-  // Build front (+side) and back (-side) surfaces around ray skeleton so normals & thickness read cleanly
   const buildSide = (normalSign: number) => {
     const baseVertex = positions.length / 3;
     for (let ir = 0; ir < numRays; ir++) {
       const ray = rays[ir];
       const fRay = ir / Math.max(1, numRays - 1);
       const dir = new THREE.Vector3().subVectors(ray.tip, ray.base);
-      // Approximate normal out of fin plane
-      const approxUp = Math.abs(dir.z) < 0.7 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
+      const approxUp =
+        Math.abs(dir.z) < 0.7 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
       const outN = approxUp.clone().multiplyScalar(normalSign);
 
       for (let ia = 0; ia <= alongSteps; ia++) {
@@ -408,13 +413,11 @@ function buildRayedFinGeometry(
         if (ray.lateralCurve) {
           p.z += Math.sin(fa * Math.PI * 0.7) * ray.lateralCurve;
         }
-        // Subtle ray ridge bulge
         const taper = (1 - fa * 0.85) * (0.65 + 0.35 * Math.sin(fRay * Math.PI));
         p.addScaledVector(outN, thickness * 0.5 * taper);
         positions.push(p.x, p.y, p.z);
 
         tmp.copy(cBase).lerp(cTip, smoothstep(0.15, 0.95, fa));
-        // Subtle alternating ray lines
         const rayStripe = 0.92 + 0.08 * Math.sin(fRay * numRays * Math.PI * 2);
         tmp.multiplyScalar(rayStripe);
         if (spotted && fa > 0.2 && fa < 0.82 && hash2(ir * 3.1, ia * 7.4) > 0.76) {
@@ -451,7 +454,7 @@ function buildRayedFinGeometry(
 }
 
 /** Builds lateral W-shaped myomere muscle fillet strictly inside skin hull & outside ribs. */
-function buildMyomereFillet(
+export function buildMyomereFillet(
   uStart: number,
   uEnd: number,
   eMin: number,
@@ -462,15 +465,16 @@ function buildMyomereFillet(
   outerScale: number,
   innerScale: number,
   darkLateralRedBand: boolean,
+  pureRedMuscle = false,
 ): THREE.BufferGeometry {
   const positions: number[] = [];
   const colors: number[] = [];
   const fibres: number[] = [];
   const indices: number[] = [];
 
-  const colPink = new THREE.Color(0xda7268);
-  const colDeepPink = new THREE.Color(0xc1524b);
-  const colSeptum = new THREE.Color(0xf0d2c8);
+  const colPink = new THREE.Color(pureRedMuscle ? 0x8f292e : 0xda7268);
+  const colDeepPink = new THREE.Color(pureRedMuscle ? 0x761d22 : 0xc1524b);
+  const colSeptum = new THREE.Color(pureRedMuscle ? 0xc26e6b : 0xf0d2c8);
   const colRedMuscle = new THREE.Color(0x8e2e32);
   const tmp = new THREE.Color();
 
@@ -491,19 +495,17 @@ function buildMyomereFillet(
         const x = xAt(u);
         positions.push(x, y, z);
 
-        // Smooth W-shaped myomere chevron pattern along u & e
         const wOffset = Math.abs(e) * 0.045 - Math.pow(Math.abs(e) - 0.45, 2) * 0.032;
         const angle = (u - wOffset) * 18 * Math.PI * 2;
         const septumBand = Math.pow(0.5 + 0.5 * Math.cos(angle), 8);
         tmp.copy(colPink).lerp(colDeepPink, 0.5 + 0.5 * Math.sin(u * 26));
-        tmp.lerp(colSeptum, septumBand * 0.65);
-        if (darkLateralRedBand) {
+        tmp.lerp(colSeptum, septumBand * 0.55);
+        if (darkLateralRedBand && !pureRedMuscle) {
           const latBand = 1 - smoothstep(0.04, 0.22, Math.abs(e));
-          tmp.lerp(colRedMuscle, latBand * 0.78);
+          tmp.lerp(colRedMuscle, latBand * 0.72);
         }
         colors.push(tmp.r, tmp.g, tmp.b);
 
-        // Fibre vector aligned along body axis with gentle chevron tilt
         const tiltY = e >= 0 ? -0.18 : 0.18;
         fibres.push(1.0, tiltY, 0, septumBand * 0.12);
       }
@@ -529,10 +531,8 @@ function buildMyomereFillet(
   const outerIdx = pushSide(outerScale, sideSign < 0);
   const innerIdx = pushSide(innerScale, sideSign > 0);
 
-  // Stitch perimeter walls so fillet reads as a solid sculpted anatomical layer
   const row = eSteps + 1;
   for (let iu = 0; iu < uSteps; iu++) {
-    // Top edge (ie = eSteps) & bottom edge (ie = 0)
     const ot1 = outerIdx + iu * row + eSteps;
     const ot2 = outerIdx + (iu + 1) * row + eSteps;
     const it1 = innerIdx + iu * row + eSteps;
@@ -578,31 +578,103 @@ export function buildSculptedSalmon(
         : { uHead: 16, uBody: 32, theta: 22, finAlong: 4, rad: 8 };
 
   // ===================================================================
-  // 1. SKELETON (6 structures, strictly fitted inside <= 0.78 hull)
+  // 1. SKELETON (Base 10 selectable bone subdivisions, strictly inside hull)
   // ===================================================================
   const skelGroup = new THREE.Group();
   skelGroup.name = 'layer-skeleton';
   root.add(skelGroup);
 
-  // 1a. Cranium & Jaws (fish-skel-cranium)
+  // 1a. Neurocranium & Orbital Rings (fish-skel-neurocranium)
   const skullPts: [number, number, number][] = [
     [xAt(0.025), ycAt(0.04) + 0.012, 0],
     [xAt(0.09), ycAt(0.09) + 0.03, 0],
     [xAt(0.18), ycAt(0.18) + 0.036, 0],
   ];
-  addSalmonMesh(skelGroup, makeTube(skullPts, 0.042, 12, seg.rad), cache, 'bone', '#EAE0CE', false, false, 'default', 'fish-skel-cranium', 'skeleton');
-  // Premaxilla / Maxilla upper jaw + toothed Dentary lower jaw
-  addSegment(skelGroup, [xAt(0.015), MOUTH_Y + 0.008, 0], [xAt(0.125), MOUTH_Y + 0.012, 0.025], 0.011, 0.015, 8, cache, 'bone', '#EFE6D6', 'fish-skel-cranium', 'skeleton');
-  addSegment(skelGroup, [xAt(0.015), MOUTH_Y + 0.008, 0], [xAt(0.125), MOUTH_Y + 0.012, -0.025], 0.011, 0.015, 8, cache, 'bone', '#EFE6D6', 'fish-skel-cranium', 'skeleton');
-  addSegment(skelGroup, [xAt(0.022), MOUTH_Y - 0.003, 0], [xAt(0.122), MOUTH_Y - 0.02, 0.022], 0.008, 0.012, 8, cache, 'bone', '#EFE6D6', 'fish-skel-cranium', 'skeleton');
-  addSegment(skelGroup, [xAt(0.022), MOUTH_Y - 0.003, 0], [xAt(0.122), MOUTH_Y - 0.02, -0.022], 0.008, 0.012, 8, cache, 'bone', '#EFE6D6', 'fish-skel-cranium', 'skeleton');
+  addSalmonMesh(
+    skelGroup,
+    makeSalmonTube(skullPts, 0.04, 12, seg.rad),
+    cache,
+    'bone',
+    '#EAE0CE',
+    false,
+    false,
+    'default',
+    'fish-skel-neurocranium',
+    'skeleton',
+  );
   for (const side of [-1, 1]) {
-    addSalmonMesh(skelGroup, new THREE.TorusGeometry(EYE_R * 1.08, 0.007, 8, 16), cache, 'bone', '#EAE0CE', false, false, 'default', 'fish-skel-cranium', 'skeleton', [xAt(EYE_U), EYE_Y, side * hwAt(EYE_U) * 0.56], [0, side * 0.28, 0]);
+    addSalmonMesh(
+      skelGroup,
+      new THREE.TorusGeometry(EYE_R * 1.06, 0.0065, 8, 16),
+      cache,
+      'bone',
+      '#EAE0CE',
+      false,
+      false,
+      'default',
+      'fish-skel-neurocranium',
+      'skeleton',
+      [xAt(EYE_U), EYE_Y, side * hwAt(EYE_U) * 0.54],
+      [0, side * 0.28, 0],
+    );
   }
 
-  // 1b. Operculum & Gill Arches (fish-skel-gill-arch)
+  // 1b. Upper & Lower Jaws (fish-skel-jaws) — tucked cleanly inside snout hull
+  addSalmonSegment(
+    skelGroup,
+    [xAt(0.016), MOUTH_Y + 0.008, 0],
+    [xAt(0.125), MOUTH_Y + 0.011, 0.024],
+    0.01,
+    0.014,
+    8,
+    cache,
+    'bone',
+    '#EFE6D6',
+    'fish-skel-jaws',
+    'skeleton',
+  );
+  addSalmonSegment(
+    skelGroup,
+    [xAt(0.016), MOUTH_Y + 0.008, 0],
+    [xAt(0.125), MOUTH_Y + 0.011, -0.024],
+    0.01,
+    0.014,
+    8,
+    cache,
+    'bone',
+    '#EFE6D6',
+    'fish-skel-jaws',
+    'skeleton',
+  );
+  addSalmonSegment(
+    skelGroup,
+    [xAt(0.022), MOUTH_Y - 0.003, 0],
+    [xAt(0.122), MOUTH_Y - 0.018, 0.021],
+    0.008,
+    0.011,
+    8,
+    cache,
+    'bone',
+    '#EFE6D6',
+    'fish-skel-jaws',
+    'skeleton',
+  );
+  addSalmonSegment(
+    skelGroup,
+    [xAt(0.022), MOUTH_Y - 0.003, 0],
+    [xAt(0.122), MOUTH_Y - 0.018, -0.021],
+    0.008,
+    0.011,
+    8,
+    cache,
+    'bone',
+    '#EFE6D6',
+    'fish-skel-jaws',
+    'skeleton',
+  );
+
+  // 1c. Operculum & Gill Arches (fish-skel-gill-arch)
   for (const side of [-1, 1]) {
-    // Curved opercular plate
     addSalmonMesh(
       skelGroup,
       new THREE.SphereGeometry(0.088, seg.rad, seg.rad, 0, Math.PI * 0.75),
@@ -618,7 +690,6 @@ export function buildSculptedSalmon(
       [0, side > 0 ? Math.PI * 0.12 : Math.PI * 0.88, 0],
       [0.95, 1.25, 0.22],
     );
-    // 4 curved ceratobranchial arches
     for (let a = 0; a < 4; a++) {
       const au = 0.145 + a * 0.018;
       addSalmonMesh(
@@ -638,17 +709,18 @@ export function buildSculptedSalmon(
     }
   }
 
-  // 1c. Articulated Vertebral Column + Neural & Haemal Spines (fish-skel-spine)
+  // 1d. Abdominal vs Caudal Vertebral Column (fish-skel-spine-trunk & fish-skel-spine-caudal)
   const numVerts = 32;
   for (let i = 0; i < numVerts; i++) {
     const t = i / (numVerts - 1);
     const u = THREE.MathUtils.lerp(0.195, 0.99, t);
+    const isCaudal = u > 0.58;
+    const vertStructId = isCaudal ? 'fish-skel-spine-caudal' : 'fish-skel-spine-trunk';
     const vx = xAt(u);
     const vy = ycAt(u) + hdAt(u) * 0.22;
     const radius = THREE.MathUtils.lerp(0.022, 0.009, t);
     const len = (SL * 0.8) / numVerts;
 
-    // Amphicoelous centrum
     addSalmonMesh(
       skelGroup,
       new THREE.CylinderGeometry(radius, radius * 0.88, len * 0.88, 8),
@@ -658,15 +730,14 @@ export function buildSculptedSalmon(
       false,
       false,
       'default',
-      'fish-skel-spine',
+      vertStructId,
       'skeleton',
       [vx, vy, 0],
       [0, 0, Math.PI / 2],
     );
 
-    // Neural spine
     const nLen = hdAt(u) * 0.62;
-    addSegment(
+    addSalmonSegment(
       skelGroup,
       [vx, vy + radius * 0.7, 0],
       [vx + len * 1.15, vy + nLen, 0],
@@ -676,14 +747,13 @@ export function buildSculptedSalmon(
       cache,
       'bone',
       '#EAE0CE',
-      'fish-skel-spine',
+      vertStructId,
       'skeleton',
     );
 
-    // Haemal arch/spine posteriorly (behind abdominal cavity u > 0.58)
-    if (u > 0.58) {
+    if (isCaudal) {
       const hLen = hdAt(u) * 0.58;
-      addSegment(
+      addSalmonSegment(
         skelGroup,
         [vx, vy - radius * 0.7, 0],
         [vx + len * 1.15, vy - hLen, 0],
@@ -693,12 +763,12 @@ export function buildSculptedSalmon(
         cache,
         'bone',
         '#EAE0CE',
-        'fish-skel-spine',
+        'fish-skel-spine-caudal',
         'skeleton',
       );
     }
   }
-  // Hypural plate at tail base
+  // Hypural plate & urostyle at tail base
   addSalmonMesh(
     skelGroup,
     new THREE.BoxGeometry(0.042, hdAt(1.0) * 1.15, 0.012),
@@ -708,12 +778,12 @@ export function buildSculptedSalmon(
     false,
     false,
     'default',
-    'fish-skel-spine',
+    'fish-skel-spine-caudal',
     'skeleton',
     [xAt(1.0), ycAt(1.0), 0],
   );
 
-  // 1d. Curved Pleural Ribs (fish-skel-ribs)
+  // 1e. Curved Pleural Ribs (fish-skel-ribs)
   const numRibs = 14;
   for (let i = 0; i < numRibs; i++) {
     const t = i / (numRibs - 1);
@@ -725,7 +795,7 @@ export function buildSculptedSalmon(
     for (const side of [-1, 1]) {
       addSalmonMesh(
         skelGroup,
-        makeTube(
+        makeSalmonTube(
           [
             [vx, vy, side * 0.012],
             [vx + 0.018, ycAt(u) - hdAt(u) * 0.12, side * ribW],
@@ -747,11 +817,11 @@ export function buildSculptedSalmon(
     }
   }
 
-  // 1e. Pectoral & Pelvic Girdle (fish-skel-pectoral)
+  // 1f. Pectoral Girdle Cleithrum (fish-skel-pectoral)
   for (const side of [-1, 1]) {
     addSalmonMesh(
       skelGroup,
-      makeTube(
+      makeSalmonTube(
         [
           [xAt(0.23), ycAt(0.23) + hdAt(0.23) * 0.2, side * hwAt(0.23) * 0.6],
           [xAt(0.245), ycAt(0.245) - hdAt(0.245) * 0.35, side * hwAt(0.245) * 0.68],
@@ -772,24 +842,67 @@ export function buildSculptedSalmon(
     );
   }
 
-  // 1f. Fin Rays / Lepidotrichia & Pterygiophores (fish-skel-fins)
-  // Dorsal fin rays + internal pterygiophores
+  // 1g. Pelvic Girdle Basipterygium (fish-skel-pelvic)
+  for (const side of [-1, 1]) {
+    addSalmonSegment(
+      skelGroup,
+      [xAt(0.475), ycAt(0.475) - hdAt(0.475) * 0.80, side * 0.008],
+      [xAt(0.515), ycAt(0.515) - hdAt(0.515) * 0.84, side * hwAt(0.51) * 0.38],
+      0.006,
+      0.009,
+      6,
+      cache,
+      'bone',
+      '#EAE0CE',
+      'fish-skel-pelvic',
+      'skeleton',
+    );
+  }
+
+  // 1h. Fin Rays (fish-skel-fins) & Internal Pterygiophores (fish-skel-pterygiophores)
   const dorsalRays: { base: THREE.Vector3; tip: THREE.Vector3 }[] = [];
   for (let i = 0; i < 12; i++) {
     const f = i / 11;
     const u = THREE.MathUtils.lerp(0.42, 0.565, f);
     const angleDeg = THREE.MathUtils.lerp(118, 150, f);
     const rad = (angleDeg * Math.PI) / 180;
-    const len = THREE.MathUtils.lerp(0.135, 0.05, f) * SL * (1 - 0.12 * Math.pow(f, 0.7) * (1 - f) * 2.5);
+    const len =
+      THREE.MathUtils.lerp(0.135, 0.05, f) *
+      SL *
+      (1 - 0.12 * Math.pow(f, 0.7) * (1 - f) * 2.5);
     const base = new THREE.Vector3(xAt(u), ycAt(u) + hdAt(u) - 0.006 * SL, 0);
     const tip = new THREE.Vector3(base.x - Math.cos(rad) * len, base.y + Math.sin(rad) * len, 0);
     dorsalRays.push({ base, tip });
-    addSegment(skelGroup, [base.x, base.y, 0], [tip.x, tip.y, 0], 0.0032, 0.0014, 5, cache, 'bone', '#ECE4D4', 'fish-skel-fins', 'skeleton');
+    addSalmonSegment(
+      skelGroup,
+      [base.x, base.y, 0],
+      [tip.x, tip.y, 0],
+      0.0032,
+      0.0014,
+      5,
+      cache,
+      'bone',
+      '#ECE4D4',
+      'fish-skel-fins',
+      'skeleton',
+    );
     if (i % 2 === 0) {
-      addSegment(skelGroup, [base.x, base.y, 0], [base.x + 0.018, base.y - 0.055, 0], 0.003, 0.0015, 5, cache, 'bone', '#E3DAC7', 'fish-skel-fins', 'skeleton');
+      addSalmonSegment(
+        skelGroup,
+        [base.x, base.y, 0],
+        [base.x + 0.018, base.y - 0.058, 0],
+        0.0035,
+        0.0016,
+        5,
+        cache,
+        'bone',
+        '#E3DAC7',
+        'fish-skel-pterygiophores',
+        'skeleton',
+      );
     }
   }
-  // Anal fin rays
+
   const analRays: { base: THREE.Vector3; tip: THREE.Vector3 }[] = [];
   for (let i = 0; i < 10; i++) {
     const f = i / 9;
@@ -800,9 +913,36 @@ export function buildSculptedSalmon(
     const base = new THREE.Vector3(xAt(u), ycAt(u) - hdAt(u) + 0.006 * SL, 0);
     const tip = new THREE.Vector3(base.x - Math.cos(rad) * len, base.y + Math.sin(rad) * len, 0);
     analRays.push({ base, tip });
-    addSegment(skelGroup, [base.x, base.y, 0], [tip.x, tip.y, 0], 0.003, 0.0013, 5, cache, 'bone', '#ECE4D4', 'fish-skel-fins', 'skeleton');
+    addSalmonSegment(
+      skelGroup,
+      [base.x, base.y, 0],
+      [tip.x, tip.y, 0],
+      0.003,
+      0.0013,
+      5,
+      cache,
+      'bone',
+      '#ECE4D4',
+      'fish-skel-fins',
+      'skeleton',
+    );
+    if (i % 2 === 0) {
+      addSalmonSegment(
+        skelGroup,
+        [base.x, base.y, 0],
+        [base.x + 0.016, base.y + 0.048, 0],
+        0.003,
+        0.0015,
+        5,
+        cache,
+        'bone',
+        '#E3DAC7',
+        'fish-skel-pterygiophores',
+        'skeleton',
+      );
+    }
   }
-  // Caudal fin rays (forked salmon tail, tucked seamlessly into peduncle)
+
   const caudalRays: { base: THREE.Vector3; tip: THREE.Vector3 }[] = [];
   for (let i = 0; i < 19; i++) {
     const f = i / 18;
@@ -814,18 +954,29 @@ export function buildSculptedSalmon(
     const base = new THREE.Vector3(xAt(uBase), ycAt(1.0) + e * hdAt(1.0) * 0.9, 0);
     const tip = new THREE.Vector3(base.x + Math.cos(ang) * len, base.y + Math.sin(ang) * len, 0);
     caudalRays.push({ base, tip });
-    addSegment(skelGroup, [base.x, base.y, 0], [tip.x, tip.y, 0], 0.003, 0.0012, 5, cache, 'bone', '#ECE4D4', 'fish-skel-fins', 'skeleton');
+    addSalmonSegment(
+      skelGroup,
+      [base.x, base.y, 0],
+      [tip.x, tip.y, 0],
+      0.003,
+      0.0012,
+      5,
+      cache,
+      'bone',
+      '#ECE4D4',
+      'fish-skel-fins',
+      'skeleton',
+    );
   }
 
   // ===================================================================
-  // 2. MUSCULAR SYSTEM (4 structures, W-myomeres + _fibre striations)
+  // 2. MUSCULAR SYSTEM (Epaxial, Hypaxial, Caudal, Cranial Cheek)
   // ===================================================================
   const muscGroup = new THREE.Group();
   muscGroup.name = 'layer-muscles';
   root.add(muscGroup);
 
   for (const side of [-1, 1] as const) {
-    // Epaxial dorsal muscle fillet (fish-musc-epaxial)
     addSalmonMesh(
       muscGroup,
       buildMyomereFillet(0.21, 0.78, 0.03, 0.94, side, 48, 12, 0.91, 0.34, true),
@@ -838,7 +989,6 @@ export function buildSculptedSalmon(
       'fish-musc-epaxial',
       'muscles',
     );
-    // Hypaxial ventral body wall fillet (wraps OUTSIDE pleural ribs & organs!)
     addSalmonMesh(
       muscGroup,
       buildMyomereFillet(0.24, 0.76, -0.92, 0.02, side, 44, 12, 0.91, 0.76, false),
@@ -851,10 +1001,9 @@ export function buildSculptedSalmon(
       'fish-musc-hypaxial',
       'muscles',
     );
-    // Caudal peduncle propulsion muscle (fish-musc-caudal)
     addSalmonMesh(
       muscGroup,
-      buildMyomereFillet(0.75, 0.985, -0.88, 0.88, side, 28, 16, 0.90, 0.25, true),
+      buildMyomereFillet(0.75, 0.985, -0.88, 0.88, side, 28, 16, 0.9, 0.25, true),
       cache,
       'muscle',
       '#ffffff',
@@ -864,7 +1013,6 @@ export function buildSculptedSalmon(
       'fish-musc-caudal',
       'muscles',
     );
-    // Head adductor mandibulae & levator operculi cheek fillet (fish-musc-head)
     addSalmonMesh(
       muscGroup,
       buildMyomereFillet(0.095, 0.205, -0.45, 0.32, side, 12, 8, 0.78, 0.42, false),
@@ -880,18 +1028,58 @@ export function buildSculptedSalmon(
   }
 
   // ===================================================================
-  // 3. INTERNAL ORGANS (6 structures, strictly inside ribs & cranium)
+  // 3. INTERNAL ORGANS (Separated Liver, Stomach, Pyloric Caeca, Intestine, Spleen)
   // ===================================================================
   const orgGroup = new THREE.Group();
   orgGroup.name = 'layer-organs';
   root.add(orgGroup);
 
   // 3a. Multi-lobed Teleost Brain (fish-org-brain)
-  addSalmonMesh(orgGroup, new THREE.SphereGeometry(0.022, seg.rad, seg.rad), cache, 'organ', '#E6B3BA', false, false, 'default', 'fish-org-brain', 'organs', [xAt(0.095), ycAt(0.095) + 0.028, 0], [0, 0, 0], [1.4, 0.72, 0.65]);
+  addSalmonMesh(
+    orgGroup,
+    new THREE.SphereGeometry(0.022, seg.rad, seg.rad),
+    cache,
+    'organ',
+    '#E6B3BA',
+    false,
+    false,
+    'default',
+    'fish-org-brain',
+    'organs',
+    [xAt(0.095), ycAt(0.095) + 0.028, 0],
+    [0, 0, 0],
+    [1.4, 0.72, 0.65],
+  );
   for (const side of [-1, 1]) {
-    addSalmonMesh(orgGroup, new THREE.SphereGeometry(0.021, seg.rad, seg.rad), cache, 'organ', '#DFA4AE', false, false, 'default', 'fish-org-brain', 'organs', [xAt(0.122), ycAt(0.12) + 0.032, side * 0.016]);
+    addSalmonMesh(
+      orgGroup,
+      new THREE.SphereGeometry(0.021, seg.rad, seg.rad),
+      cache,
+      'organ',
+      '#DFA4AE',
+      false,
+      false,
+      'default',
+      'fish-org-brain',
+      'organs',
+      [xAt(0.122), ycAt(0.12) + 0.032, side * 0.016],
+    );
   }
-  addSalmonMesh(orgGroup, new THREE.SphereGeometry(0.02, seg.rad, seg.rad), cache, 'organ', '#D498A2', false, false, 'default', 'fish-org-brain', 'organs', [xAt(0.15), ycAt(0.15) + 0.032, 0], [0, 0, 0], [1.25, 0.8, 0.72]);
+  addSalmonMesh(
+    orgGroup,
+    new THREE.SphereGeometry(0.02, seg.rad, seg.rad),
+    cache,
+    'organ',
+    '#D498A2',
+    false,
+    false,
+    'default',
+    'fish-org-brain',
+    'organs',
+    [xAt(0.15), ycAt(0.15) + 0.032, 0],
+    [0, 0, 0],
+    [1.25, 0.8, 0.72],
+  );
 
   // 3b. Crimson Feathery Gill Filaments (fish-org-gills)
   for (const side of [-1, 1]) {
@@ -914,14 +1102,54 @@ export function buildSculptedSalmon(
     }
   }
 
-  // 3c. Heart (Ventricle, Atrium, Bulbus arteriosus & Ventral aorta) (fish-org-heart)
+  // 3c. Heart (fish-org-heart)
   const heartX = xAt(0.225);
   const heartY = ycAt(0.225) - hdAt(0.225) * 0.52;
-  addSalmonMesh(orgGroup, new THREE.SphereGeometry(0.026, seg.rad, seg.rad), cache, 'organ', '#9A212B', false, false, 'default', 'fish-org-heart', 'organs', [heartX + 0.012, heartY, 0], [0, 0, 0], [1.15, 0.92, 0.88]);
-  addSalmonMesh(orgGroup, new THREE.SphereGeometry(0.02, seg.rad, seg.rad), cache, 'organ', '#701E2E', false, false, 'default', 'fish-org-heart', 'organs', [heartX + 0.036, heartY + 0.014, 0]);
-  addSalmonMesh(orgGroup, new THREE.SphereGeometry(0.018, seg.rad, seg.rad), cache, 'organ', '#E6DDE0', false, false, 'default', 'fish-org-heart', 'organs', [heartX - 0.014, heartY + 0.008, 0], [0, 0, 0], [1.35, 0.82, 0.78]);
+  addSalmonMesh(
+    orgGroup,
+    new THREE.SphereGeometry(0.026, seg.rad, seg.rad),
+    cache,
+    'organ',
+    '#9A212B',
+    false,
+    false,
+    'default',
+    'fish-org-heart',
+    'organs',
+    [heartX + 0.012, heartY, 0],
+    [0, 0, 0],
+    [1.15, 0.92, 0.88],
+  );
+  addSalmonMesh(
+    orgGroup,
+    new THREE.SphereGeometry(0.02, seg.rad, seg.rad),
+    cache,
+    'organ',
+    '#701E2E',
+    false,
+    false,
+    'default',
+    'fish-org-heart',
+    'organs',
+    [heartX + 0.036, heartY + 0.014, 0],
+  );
+  addSalmonMesh(
+    orgGroup,
+    new THREE.SphereGeometry(0.018, seg.rad, seg.rad),
+    cache,
+    'organ',
+    '#E6DDE0',
+    false,
+    false,
+    'default',
+    'fish-org-heart',
+    'organs',
+    [heartX - 0.014, heartY + 0.008, 0],
+    [0, 0, 0],
+    [1.35, 0.82, 0.78],
+  );
 
-  // 3d. Silvery Swim Bladder (dorsally right below kidney, world-accurate!) (fish-org-swim-bladder)
+  // 3d. Silvery Swim Bladder (fish-org-swim-bladder)
   addSalmonMesh(
     orgGroup,
     new THREE.SphereGeometry(0.042, seg.rad, seg.rad),
@@ -938,39 +1166,193 @@ export function buildSculptedSalmon(
     [7.2, 0.76, 0.66],
   );
 
-  // 3e. Liver, J-Stomach, Pyloric Caeca & Intestines (fish-org-digestive)
-  addSalmonMesh(orgGroup, new THREE.SphereGeometry(0.044, seg.rad, seg.rad), cache, 'organ', '#6E2B24', false, false, 'default', 'fish-org-digestive', 'organs', [xAt(0.305), ycAt(0.305) - hdAt(0.305) * 0.45, 0.006], [0, 0, -0.2], [1.35, 0.78, 0.72]);
-  const digPts: [number, number, number][] = [
-    [xAt(0.27), ycAt(0.27) - 0.03, 0],
-    [xAt(0.36), ycAt(0.36) - hdAt(0.36) * 0.38, 0.012],
-    [xAt(0.46), ycAt(0.46) - hdAt(0.46) * 0.56, -0.008],
-    [xAt(0.56), ycAt(0.56) - hdAt(0.56) * 0.48, 0.01],
-    [xAt(0.64), ycAt(0.64) - hdAt(0.64) * 0.62, 0],
-  ];
-  addSalmonMesh(orgGroup, makeTube(digPts, 0.022, 18, 10), cache, 'organ', '#D48E6E', false, false, 'default', 'fish-org-digestive', 'organs');
-  addSalmonMesh(orgGroup, new THREE.SphereGeometry(0.022, 10, 10), cache, 'organ', '#D48E6E', false, false, 'default', 'fish-org-digestive', 'organs', digPts[0]);
-  addSalmonMesh(orgGroup, new THREE.SphereGeometry(0.022, 10, 10), cache, 'organ', '#D48E6E', false, false, 'default', 'fish-org-digestive', 'organs', digPts[digPts.length - 1]);
-  // Dark spleen
-  addSalmonMesh(orgGroup, new THREE.SphereGeometry(0.018, 10, 10), cache, 'organ', '#5E2438', false, false, 'default', 'fish-org-digestive', 'organs', [xAt(0.43), ycAt(0.43) - hdAt(0.43) * 0.42, -0.022], [0, 0, 0], [1.5, 0.7, 0.7]);
+  // 3e. Liver (fish-org-liver)
+  addSalmonMesh(
+    orgGroup,
+    new THREE.SphereGeometry(0.042, seg.rad, seg.rad),
+    cache,
+    'organ',
+    '#6E2B24',
+    false,
+    false,
+    'default',
+    'fish-org-liver',
+    'organs',
+    [xAt(0.305), ycAt(0.305) - hdAt(0.305) * 0.45, 0.006],
+    [0, 0, -0.2],
+    [1.32, 0.78, 0.72],
+  );
 
-  // 3f. Dorsal Retroperitoneal Kidney (capped cleanly) (fish-org-kidney)
+  // 3f. Esophagus & J-Stomach (fish-org-stomach)
+  const stomPts: [number, number, number][] = [
+    [xAt(0.255), ycAt(0.255) - 0.024, 0],
+    [xAt(0.34), ycAt(0.34) - hdAt(0.34) * 0.34, 0.01],
+    [xAt(0.42), ycAt(0.42) - hdAt(0.42) * 0.52, -0.006],
+    [xAt(0.39), ycAt(0.39) - hdAt(0.39) * 0.36, -0.015],
+  ];
+  addSalmonMesh(
+    orgGroup,
+    makeSalmonTube(stomPts, 0.023, 14, 10),
+    cache,
+    'organ',
+    '#D48E6E',
+    false,
+    false,
+    'default',
+    'fish-org-stomach',
+    'organs',
+  );
+  addSalmonMesh(
+    orgGroup,
+    new THREE.SphereGeometry(0.023, 10, 10),
+    cache,
+    'organ',
+    '#D48E6E',
+    false,
+    false,
+    'default',
+    'fish-org-stomach',
+    'organs',
+    stomPts[0],
+  );
+  addSalmonMesh(
+    orgGroup,
+    new THREE.SphereGeometry(0.024, 10, 10),
+    cache,
+    'organ',
+    '#D48E6E',
+    false,
+    false,
+    'default',
+    'fish-org-stomach',
+    'organs',
+    stomPts[2],
+  );
+
+  // 3g. Pyloric Caeca Cluster (fish-org-pyloric-caeca)
+  for (let c = 0; c < 6; c++) {
+    const angle = (c / 6) * Math.PI * 2;
+    const cx = xAt(0.385 + (c % 2) * 0.015);
+    const cy = ycAt(0.39) - hdAt(0.39) * 0.42;
+    addSalmonMesh(
+      orgGroup,
+      new THREE.CapsuleGeometry(0.007, 0.024, 4, 8),
+      cache,
+      'organ',
+      '#E2B28A',
+      false,
+      false,
+      'default',
+      'fish-org-pyloric-caeca',
+      'organs',
+      [cx, cy + Math.sin(angle) * 0.014, Math.cos(angle) * 0.018],
+      [Math.cos(angle) * 0.5, 0, Math.sin(angle) * 0.6],
+    );
+  }
+
+  // 3h. Intestine (fish-org-intestine)
+  const intPts: [number, number, number][] = [
+    [xAt(0.415), ycAt(0.415) - hdAt(0.415) * 0.46, 0.008],
+    [xAt(0.5), ycAt(0.5) - hdAt(0.5) * 0.52, -0.008],
+    [xAt(0.58), ycAt(0.58) - hdAt(0.58) * 0.48, 0.006],
+    [xAt(0.65), ycAt(0.65) - hdAt(0.65) * 0.66, 0],
+  ];
+  addSalmonMesh(
+    orgGroup,
+    makeSalmonTube(intPts, 0.017, 14, 10),
+    cache,
+    'organ',
+    '#D9A184',
+    false,
+    false,
+    'default',
+    'fish-org-intestine',
+    'organs',
+  );
+  addSalmonMesh(
+    orgGroup,
+    new THREE.SphereGeometry(0.017, 10, 10),
+    cache,
+    'organ',
+    '#D9A184',
+    false,
+    false,
+    'default',
+    'fish-org-intestine',
+    'organs',
+    intPts[intPts.length - 1],
+  );
+
+  // 3i. Spleen (fish-org-spleen)
+  addSalmonMesh(
+    orgGroup,
+    new THREE.SphereGeometry(0.018, 10, 10),
+    cache,
+    'organ',
+    '#5E2438',
+    false,
+    false,
+    'default',
+    'fish-org-spleen',
+    'organs',
+    [xAt(0.43), ycAt(0.43) - hdAt(0.43) * 0.42, -0.022],
+    [0, 0, 0],
+    [1.5, 0.7, 0.7],
+  );
+
+  // 3j. Dorsal Retroperitoneal Kidney (fish-org-kidney)
   const kidPts: [number, number, number][] = [
     [xAt(0.24), ycAt(0.24) + hdAt(0.24) * 0.14, 0],
     [xAt(0.42), ycAt(0.42) + hdAt(0.42) * 0.16, 0],
     [xAt(0.62), ycAt(0.62) + hdAt(0.62) * 0.12, 0],
   ];
-  addSalmonMesh(orgGroup, makeTube(kidPts, 0.014, 14, 8), cache, 'organ', '#7D2F36', false, false, 'default', 'fish-org-kidney', 'organs');
-  addSalmonMesh(orgGroup, new THREE.SphereGeometry(0.014, 8, 8), cache, 'organ', '#7D2F36', false, false, 'default', 'fish-org-kidney', 'organs', kidPts[0]);
-  addSalmonMesh(orgGroup, new THREE.SphereGeometry(0.014, 8, 8), cache, 'organ', '#7D2F36', false, false, 'default', 'fish-org-kidney', 'organs', kidPts[kidPts.length - 1]);
+  addSalmonMesh(
+    orgGroup,
+    makeSalmonTube(kidPts, 0.014, 14, 8),
+    cache,
+    'organ',
+    '#7D2F36',
+    false,
+    false,
+    'default',
+    'fish-org-kidney',
+    'organs',
+  );
+  addSalmonMesh(
+    orgGroup,
+    new THREE.SphereGeometry(0.014, 8, 8),
+    cache,
+    'organ',
+    '#7D2F36',
+    false,
+    false,
+    'default',
+    'fish-org-kidney',
+    'organs',
+    kidPts[0],
+  );
+  addSalmonMesh(
+    orgGroup,
+    new THREE.SphereGeometry(0.014, 8, 8),
+    cache,
+    'organ',
+    '#7D2F36',
+    false,
+    false,
+    'default',
+    'fish-org-kidney',
+    'organs',
+    kidPts[kidPts.length - 1],
+  );
 
   // ===================================================================
-  // 4. SKIN, SCALES, EYES & RAYED FINS (3 structures)
+  // 4. SKIN, SCALES, EYES & MEDIAN/PAIRED FINS
   // ===================================================================
   const skinGroup = new THREE.Group();
   skinGroup.name = 'layer-skin';
   root.add(skinGroup);
 
-  // 4a. Head Skin & Layered Realistic Eyes (fish-skin-head)
+  // 4a. Head Skin (fish-skin-head)
   addSalmonMesh(
     skinGroup,
     buildSalmonHullSegment(0, OP_U, seg.uHead, seg.theta, true),
@@ -984,17 +1366,44 @@ export function buildSculptedSalmon(
     'skin',
   );
 
+  // 4b. Eyes (fish-skin-eyes) — flush in orbital sockets
   for (const side of [-1, 1]) {
     const ex = xAt(EYE_U);
     const ey = EYE_Y;
     const ez = side * (hwAt(EYE_U) * 0.45);
-    // Slightly lenticular golden-silver iris embedded flush in orbital socket
-    addSalmonMesh(skinGroup, new THREE.SphereGeometry(EYE_R, 14, 14), cache, 'skin', '#CBB97C', false, false, 'fish-eye', 'fish-skin-head', 'skin', [ex, ey, ez], [0, side * 0.2, 0], [1, 1, 0.54]);
-    // Dark limbus & jet-black glossy pupil cap flush on cornea
-    addSalmonMesh(skinGroup, new THREE.SphereGeometry(EYE_R * 0.54, 12, 12), cache, 'skin', '#11151B', false, false, 'fish-eye', 'fish-skin-head', 'skin', [ex, ey, ez + side * EYE_R * 0.34], [0, side * 0.2, 0], [1, 1, 0.5]);
+    addSalmonMesh(
+      skinGroup,
+      new THREE.SphereGeometry(EYE_R, 14, 14),
+      cache,
+      'skin',
+      '#CBB97C',
+      false,
+      false,
+      'fish-eye',
+      'fish-skin-eyes',
+      'skin',
+      [ex, ey, ez],
+      [0, side * 0.2, 0],
+      [1, 1, 0.54],
+    );
+    addSalmonMesh(
+      skinGroup,
+      new THREE.SphereGeometry(EYE_R * 0.54, 12, 12),
+      cache,
+      'skin',
+      '#11151B',
+      false,
+      false,
+      'fish-eye',
+      'fish-skin-eyes',
+      'skin',
+      [ex, ey, ez + side * EYE_R * 0.34],
+      [0, side * 0.2, 0],
+      [1, 1, 0.5],
+    );
   }
 
-  // 4b. Sculpted Scaled Body Skin (fish-skin-body)
+  // 4c. Sculpted Scaled Body Skin (fish-skin-body)
   addSalmonMesh(
     skinGroup,
     buildSalmonHullSegment(OP_U, 1.0, seg.uBody, seg.theta, false),
@@ -1008,12 +1417,44 @@ export function buildSculptedSalmon(
     'skin',
   );
 
-  // 4c. 3D Rayed Fin Membranes & Adipose Fin (fish-skin-fins)
-  addSalmonMesh(skinGroup, buildRayedFinGeometry(dorsalRays, seg.finAlong, 0.009, 0x4c5f6c, 0x8fa1ad, true), cache, 'skin', '#ffffff', true, false, 'fish-fin', 'fish-skin-fins', 'skin');
-  addSalmonMesh(skinGroup, buildRayedFinGeometry(analRays, seg.finAlong, 0.008, 0x73848f, 0xc9d2d8, false), cache, 'skin', '#ffffff', true, false, 'fish-fin', 'fish-skin-fins', 'skin');
-  addSalmonMesh(skinGroup, buildRayedFinGeometry(caudalRays, seg.finAlong + 2, 0.01, 0x3f505c, 0x7d8f9c, true), cache, 'skin', '#ffffff', true, false, 'fish-fin', 'fish-skin-fins', 'skin');
+  // 4d. Median Fins: Dorsal, Anal, Caudal & Adipose (fish-skin-fins-median)
+  addSalmonMesh(
+    skinGroup,
+    buildRayedFinGeometry(dorsalRays, seg.finAlong, 0.009, 0x4c5f6c, 0x8fa1ad, true),
+    cache,
+    'skin',
+    '#ffffff',
+    true,
+    false,
+    'fish-fin',
+    'fish-skin-fins-median',
+    'skin',
+  );
+  addSalmonMesh(
+    skinGroup,
+    buildRayedFinGeometry(analRays, seg.finAlong, 0.008, 0x73848f, 0xc9d2d8, false),
+    cache,
+    'skin',
+    '#ffffff',
+    true,
+    false,
+    'fish-fin',
+    'fish-skin-fins-median',
+    'skin',
+  );
+  addSalmonMesh(
+    skinGroup,
+    buildRayedFinGeometry(caudalRays, seg.finAlong + 2, 0.01, 0x3f505c, 0x7d8f9c, true),
+    cache,
+    'skin',
+    '#ffffff',
+    true,
+    false,
+    'fish-fin',
+    'fish-skin-fins-median',
+    'skin',
+  );
 
-  // Adipose fin (signature salmonid fleshy lobe!)
   const adiposeRays: { base: THREE.Vector3; tip: THREE.Vector3 }[] = [];
   for (let i = 0; i < 6; i++) {
     const f = i / 5;
@@ -1024,15 +1465,29 @@ export function buildSculptedSalmon(
     const tip = new THREE.Vector3(base.x - Math.cos(a) * len, base.y + Math.sin(a) * len, 0);
     adiposeRays.push({ base, tip });
   }
-  addSalmonMesh(skinGroup, buildRayedFinGeometry(adiposeRays, 4, 0.014, 0x3f5362, 0x627887, false), cache, 'skin', '#ffffff', true, false, 'fish-fin', 'fish-skin-fins', 'skin');
+  addSalmonMesh(
+    skinGroup,
+    buildRayedFinGeometry(adiposeRays, 4, 0.014, 0x3f5362, 0x627887, false),
+    cache,
+    'skin',
+    '#ffffff',
+    true,
+    false,
+    'fish-fin',
+    'fish-skin-fins-median',
+    'skin',
+  );
 
-  // Paired Pectoral & Pelvic Fins (L & R)
+  // 4e. Paired Fins: Pectoral & Pelvic (fish-skin-fins-paired)
   for (const side of [-1, 1]) {
-    // Pectoral fins behind operculum
     const pecRays: { base: THREE.Vector3; tip: THREE.Vector3 }[] = [];
     for (let i = 0; i < 12; i++) {
       const f = i / 11;
-      const base = new THREE.Vector3(xAt(0.245), ycAt(0.245) - hdAt(0.245) * THREE.MathUtils.lerp(0.32, 0.58, f), side * hwAt(0.245) * 0.86);
+      const base = new THREE.Vector3(
+        xAt(0.245),
+        ycAt(0.245) - hdAt(0.245) * THREE.MathUtils.lerp(0.32, 0.58, f),
+        side * hwAt(0.245) * 0.86,
+      );
       const len = 0.135 * SL * (1.0 - 0.52 * Math.pow(f, 1.2));
       const tip = new THREE.Vector3(
         base.x + len * 0.78,
@@ -1041,9 +1496,19 @@ export function buildSculptedSalmon(
       );
       pecRays.push({ base, tip });
     }
-    addSalmonMesh(skinGroup, buildRayedFinGeometry(pecRays, seg.finAlong, 0.007, 0x6a7c87, 0xc3cdd4, false), cache, 'skin', '#ffffff', true, false, 'fish-fin', 'fish-skin-fins', 'skin');
+    addSalmonMesh(
+      skinGroup,
+      buildRayedFinGeometry(pecRays, seg.finAlong, 0.007, 0x6a7c87, 0xc3cdd4, false),
+      cache,
+      'skin',
+      '#ffffff',
+      true,
+      false,
+      'fish-fin',
+      'fish-skin-fins-paired',
+      'skin',
+    );
 
-    // Pelvic fins on belly
     const pelRays: { base: THREE.Vector3; tip: THREE.Vector3 }[] = [];
     for (let i = 0; i < 9; i++) {
       const f = i / 8;
@@ -1057,7 +1522,18 @@ export function buildSculptedSalmon(
       );
       pelRays.push({ base, tip });
     }
-    addSalmonMesh(skinGroup, buildRayedFinGeometry(pelRays, seg.finAlong, 0.006, 0x8d9ea8, 0xe1e8ed, false), cache, 'skin', '#ffffff', true, false, 'fish-fin', 'fish-skin-fins', 'skin');
+    addSalmonMesh(
+      skinGroup,
+      buildRayedFinGeometry(pelRays, seg.finAlong, 0.006, 0x8d9ea8, 0xe1e8ed, false),
+      cache,
+      'skin',
+      '#ffffff',
+      true,
+      false,
+      'fish-fin',
+      'fish-skin-fins-paired',
+      'skin',
+    );
   }
 
   return root;

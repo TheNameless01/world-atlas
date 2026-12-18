@@ -156,7 +156,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="grid md:grid-cols-2 gap-6">
           {readyCreatures.map((creature) => {
             const text = getCreatureText(creature.id);
-            const structCount = getStructuresBySpecies(creature.id).length;
+            const structCount = getStructuresForLevel(creature.id, learningLevel).length;
             return (
               <article
                 key={creature.id}

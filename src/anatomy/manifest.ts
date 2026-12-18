@@ -57,6 +57,13 @@ export const SOURCE_REFERENCES: SourceReference[] = [
     url: 'https://sketchfab.com/3d-models/canine-model-5e9bd77e509c4b58aebab6385feae68c',
     license: 'CC BY 4.0',
   },
+  {
+    id: 'ref-salmon-anatomy',
+    title: 'Osteology & Visceral Anatomy of Atlantic Salmon (Salmo salar)',
+    institution: 'FishBase / FAO Fisheries & Aquaculture Morphological Atlas',
+    url: 'https://www.fishbase.se/summary/Salmo-salar.html',
+    license: 'CC BY-NC 3.0 / Open Scientific Reference',
+  },
 ];
 
 /**
@@ -73,7 +80,7 @@ export const ASSET_MANIFEST: AssetManifestEntry[] = [
     author: 'Massey University, J. Hutchinson (RVC), LMU Munich, VASAnatomy, SusanElaineJones, Vet Atlas',
     license: 'Mixed: CC BY-SA 4.0 / CC BY 4.0 / CC BY-NC-SA 4.0 / CC BY-NC-ND 4.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
-    attribution: 'Assembled from real SLS-2 bone scans and CT reconstructions (115 bone meshes)',
+    attribution: 'Assembled from real SLS-2 bone scans and CT reconstructions (115 bone meshes across 31 anatomical structures)',
     commercialUse: 'no',
     modificationAllowed: 'conditional',
     redistributionAllowed: 'conditional',
@@ -81,7 +88,7 @@ export const ASSET_MANIFEST: AssetManifestEntry[] = [
     optimizationStatus: 'optimized',
     localPath: '/models/dog/skeletal.glb',
     notes:
-      'Meshopt-compressed & quantized GLB (4.4 MB, 115 individual bone meshes, baked vertex AO). Non-commercial clauses apply from Scan the World and LMU Munich parts.',
+      'Meshopt-compressed & quantized GLB (4.4 MB, 115 bone meshes, baked vertex AO) loaded on demand by system visibility. Non-commercial clauses apply from Scan the World and LMU Munich parts.',
   },
   {
     assetId: 'dog-vetatlas-muscular-glb',
@@ -92,7 +99,7 @@ export const ASSET_MANIFEST: AssetManifestEntry[] = [
     author: 'John Hutchinson (RVC) & Vet Atlas Contributors',
     license: 'CC BY 4.0 / CC BY-SA 4.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-    attribution: '115 anatomical muscle meshes with _fibre fascicle direction and tendon attributes',
+    attribution: '115 anatomical muscle meshes across 47 individually selectable canine muscles with _fibre striations',
     commercialUse: 'yes',
     modificationAllowed: 'yes',
     redistributionAllowed: 'yes',
@@ -100,7 +107,7 @@ export const ASSET_MANIFEST: AssetManifestEntry[] = [
     optimizationStatus: 'optimized',
     localPath: '/models/dog/muscular.glb',
     notes:
-      'Meshopt-compressed GLB (2.7 MB, 115 muscles) registered around skeletal.glb with custom _FIBRE attribute for fascicle striations and aponeuroses.',
+      'Meshopt-compressed GLB (2.7 MB, 115 muscles) lazily fetched when muscular layer is activated, registered around skeletal.glb with custom _FIBRE fascicle striations and aponeuroses.',
   },
   {
     assetId: 'dog-vetatlas-visceral-glb',
@@ -111,7 +118,7 @@ export const ASSET_MANIFEST: AssetManifestEntry[] = [
     author: 'pixelbeaker, P. Johnson & E. Barry (Cornell), Vet Atlas Contributors',
     license: 'CC BY 4.0 / CC0 1.0 / CC BY-SA 4.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-    attribution: '24 internal organ meshes from canine CT/MRI datasets and veterinary anatomical registration',
+    attribution: '24 internal organ meshes (21 visceral structures incl. cerebrum/cerebellum/brainstem, thyroid, prostate, great vessels)',
     commercialUse: 'yes',
     modificationAllowed: 'yes',
     redistributionAllowed: 'yes',
@@ -119,7 +126,7 @@ export const ASSET_MANIFEST: AssetManifestEntry[] = [
     optimizationStatus: 'optimized',
     localPath: '/models/dog/visceral.glb',
     notes:
-      'Meshopt-compressed GLB (1.7 MB, 24 organs including heart, great vessels, CT abdomen, and MRI brain).',
+      'Meshopt-compressed GLB (1.7 MB, 24 organs) lazily fetched on organ layer demand, including heart, great vessels, CT abdomen, and MRI brain subdivisions.',
   },
   {
     assetId: 'dog-vetatlas-integumentary-glb',
@@ -130,7 +137,7 @@ export const ASSET_MANIFEST: AssetManifestEntry[] = [
     author: 'Lova Dahn & Vet Atlas Contributors',
     license: 'CC BY 4.0',
     licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
-    attribution: 'Thin-plate-spline warped canine external skin, claws, and vertex-colored eyes',
+    attribution: 'Thin-plate-spline warped canine external skin, claws, and vertex-colored eyes (3 integumentary structures)',
     commercialUse: 'yes',
     modificationAllowed: 'yes',
     redistributionAllowed: 'yes',
@@ -138,7 +145,7 @@ export const ASSET_MANIFEST: AssetManifestEntry[] = [
     optimizationStatus: 'optimized',
     localPath: '/models/dog/integumentary.glb',
     notes:
-      'Meshopt-compressed GLB (392 KB, 5 meshes: skin, left/right claws, left/right eyes) aligned over skeletal and muscular layers.',
+      'Meshopt-compressed GLB (392 KB, 5 meshes: skin, left/right claws, left/right eyes) lazily loaded over skeletal and muscular layers.',
   },
   {
     assetId: 'salmon-procedural-multilayer',
@@ -149,14 +156,14 @@ export const ASSET_MANIFEST: AssetManifestEntry[] = [
     author: 'Anatomia Atlas Engineering / Majid Manzarpour (MIT morphometric fish profile)',
     license: 'Apache-2.0 / MIT',
     licenseUrl: 'https://opensource.org/licenses/MIT',
-    attribution: 'Morphometric salmonid lofted skin, rayed 3D fins, W-myomeres, and aligned visceral/skeletal anatomy (19 groups)',
+    attribution: 'Morphometric salmonid lofted skin, rayed 3D fins, W-myomeres, and aligned visceral/skeletal anatomy (33 multi-level structures with lazy Advanced LOD)',
     commercialUse: 'yes',
     modificationAllowed: 'yes',
     redistributionAllowed: 'yes',
     anatomicalAccuracy: 'educational-schematic',
     optimizationStatus: 'procedural-lod',
     notes:
-      'Generated locally in TypeScript using Catmull-Rom salmonid body stations, diamond scale countershading, _fibre W-myomere fillets, articulated spine/ribs/gills, and aligned internal organs.',
+      'Generated locally in TypeScript across 3 detail levels (10 Beginner / 22 Intermediate / 33 Advanced structures), with lazy-loaded salmonAdvancedBuilder.ts for otoliths, lateral line canal, gallbladder, gonads, branchiostegal rays, and aerobic red muscle.',
   },
   {
     assetId: 'human-z-anatomy-glb-slot',

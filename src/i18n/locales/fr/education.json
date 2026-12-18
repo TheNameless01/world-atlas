@@ -50,18 +50,27 @@
       "title": "Comment le chien court : squelette et propulsion",
       "summary": "Comprenez la synergie entre les os des membres, la souplesse du rachis et les grands muscles propulseurs.",
       "content": {
-        "beginner": "Pour courir vite, le chien s'appuie sur ses doigts (phalanges) et utilise ses pattes arrière comme des ressorts poussés par les muscles des cuisses. Son dos se plie et se déplie à chaque bond.",
-        "intermediate": "La locomotion digitigrade allonge le membre efficace. Les membres postérieurs (fémur, quadriceps, fessiers) produisent la poussée, transmise par le bassin et la colonne lombaire souple, tandis que les omoplates mobiles amortissent la réception.",
-        "advanced": "La mécanique du galop rotatoire canin associe une articulation scapulo-thoracique en synsarcose (sans clavicule), une flexion-extension lombaire importante autour de T11 et un couple propulseur élevé des extenseurs coxo-fémoraux."
+        "beginner": "Pour courir vite, le chien s'appuie sur ses doigts et utilise ses pattes arrière comme des ressorts poussés par les muscles des cuisses. Son dos se plie et se déplie à chaque bond.",
+        "intermediate": "La locomotion digitigrade allonge le membre efficace. Les membres postérieurs génèrent la poussée transmise par le bassin et la colonne lombaire, tandis que les scapulas mobiles amortissent l'atterrissage.",
+        "advanced": "La mécanique du galop rotatoire canin associe une articulation scapulo-thoracique en synsarcose (sans clavicule), une flexion-extension lombaire centrée autour de la vertèbre anticlinale T11 et un couple élevé des extenseurs coxo-fémoraux."
       }
     },
     "dog-cardiorespiratory": {
-      "title": "Cœur et poumons au cœur de la cage thoracique",
-      "summary": "Explorez comment la cage thoracique protège les échanges gazeux et la double circulation sanguine.",
+      "title": "Cœur, grands vaisseaux et poumons thoraciques",
+      "summary": "Explorez comment la cage thoracique protège les échanges gazeux, la trachée et la double circulation sanguine.",
       "content": {
-        "beginner": "La cage thoracique forme un bouclier autour du cœur et des poumons. Quand le chien respire, l'air entre par la trachée dans les poumons et le cœur envoie cet oxygène dans tout le corps.",
-        "intermediate": "Les 13 paires de côtes protègent le médiastin. Le cœur à 4 cavités sépare le sang veineux envoyé aux poumons du sang oxygéné propulsé dans l'aorte.",
-        "advanced": "L'architecture médiastinale loge un cœur à 4 chambres entre les 3e et 6e côtes, flanqué de 6 lobes pulmonaires assurant l'hématose alvéolaire et une thermorégulation évaporative complémentaire."
+        "beginner": "La cage thoracique forme un bouclier autour du cœur et des poumons. L'air descend par la trachée jusque dans les poumons et le cœur distribue l'oxygène dans tout le corps.",
+        "intermediate": "Les 13 paires de côtes protègent le médiastin. Le cœur à quatre cavités relie l'aorte, les veines caves et les vaisseaux pulmonaires aux lobes pulmonaires droite et gauche.",
+        "advanced": "Le médiastin loge le cœur entre la 3e et la 6e côte, connecté au tronc pulmonaire, aux veines pulmonaires, aux veines caves crâniale/caudale et à l'aorte. Le diaphragme génère la dépression pleurale inspiratoire."
+      }
+    },
+    "dog-neuro-biomechanics": {
+      "title": "Contrôle nerveux, atlas-axis et biomécanique avancée",
+      "summary": "Analysez l'encéphale subdivisé, l'articulation crânio-cervicale et la mécanique musculaire profonde.",
+      "content": {
+        "beginner": "Le cerveau commande les mouvements précis de la tête, du diaphragme et des pattes grâce aux nerfs qui parcourent le cou et le dos.",
+        "intermediate": "Le cervelet coordonne l'équilibre pendant la course, tandis que l'atlas (C1) et l'axis (C2) orientent la tête et que le triceps brachial verrouille le coude à la réception.",
+        "advanced": "Le télencéphale planifie la motricité, le cervelet module le tonus postural et le tronc cérébral régule le nerf phrénique (C5–C7) activant le diaphragme et le nerf radial commandant l'extension du coude."
       }
     },
     "salmon-buoyancy": {
@@ -69,32 +78,83 @@
       "summary": "Découvrez l'ingénierie biologique des branchies à contre-courant et de la vessie natatoire.",
       "content": {
         "beginner": "Le saumon respire en faisant passer l'eau sur ses branchies rouges cachées sous les opercules. Sa vessie natatoire agit comme un petit ballon pour ne pas couler.",
-        "intermediate": "Le cœur propulse le sang vers les 4 paires d'arcs branchiaux où l'oxygène passe de l'eau au sang. Sous la colonne, la vessie natatoire régule le volume gazeux pour rester à bonne profondeur.",
-        "advanced": "L'échangeur branchial à contre-courant maximise le gradient de PO2 entre l'eau et les lamelles secondaires. La vessie physostome communique avec l'œsophage pour ajuster rapidement la flottabilité hydrostatique."
+        "intermediate": "Le cœur propulse le sang vers quatre paires d'arcs branchiaux où l'oxygène passe de l'eau au sang. Sous la colonne, la vessie natatoire régule le volume gazeux pour rester à bonne profondeur.",
+        "advanced": "L'échangeur branchial à contre-courant maximise le gradient d'oxygène entre l'eau et les lamelles secondaires. La vessie physostome communique avec l'œsophage par le canal pneumatique."
+      }
+    },
+    "salmon-swimming-muscles": {
+      "title": "Myomères et propulsion hydrodynamique",
+      "summary": "Observez la séparation entre muscles épaxiaux, hypaxiaux et pédoncule caudal autour de la colonne.",
+      "content": {
+        "beginner": "Les muscles en chevrons sur les côtés du saumon se contractent à gauche puis à droite pour faire onduler la queue dans l'eau.",
+        "intermediate": "Le septum horizontal sépare la masse épaxiale dorsale et la masse hypaxiale ventrale, qui transmettent l'onde mécanique vers le pédoncule caudal et les rayons des nageoires.",
+        "advanced": "Les myomères en cônes emboîtés optimisent l'angle de raccourcissement des fibres blanches rapides lors des pointes de vitesse et transmettent la force aux tendons caudaux."
+      }
+    },
+    "salmon-sensory-advanced": {
+      "title": "Ligne latérale, otolithes et endurance migratoire",
+      "summary": "Explorez les capteurs sensoriels subtils, le muscle rouge aérobie et les organes profonds du saumon.",
+      "content": {
+        "beginner": "Le saumon possède une ligne sensible sur les flancs pour sentir les courants et un muscle foncé qui l'aide à nager longtemps en rivière.",
+        "intermediate": "La ligne latérale détecte les variations de pression, tandis que les organes internes et le rein dorsal préparent le poisson à la migration entre rivière et océan.",
+        "advanced": "Le canal de la ligne latérale abrite des neuromastes reliés au nerf latéral, les otolithes calcifiés assurent l'équilibre gravito-inertiel dans l'oreille interne, et le muscle latéral rouge aérobie soutient la nage continue."
       }
     }
   },
   "quizzes": {
-    "dog-q1": {
-      "prompt": "Quelle structure protège directement le cœur et les poumons du chien ?"
+    "dog-b-q1": {
+      "prompt": "Quelle structure osseuse protège directement le cœur et les poumons du chien ?"
     },
-    "dog-q2": {
-      "prompt": "Quel organe filtre le sang et produit la bile pour digérer les graisses ?"
+    "dog-b-q2": {
+      "prompt": "Localisez les grands muscles des membres arrière qui propulsent le chien vers l'avant."
     },
-    "dog-q3": {
-      "prompt": "Localisez les muscles principaux de la cuisse qui propulsent le chien vers l'avant."
+    "dog-b-q3": {
+      "prompt": "Cliquez sur l'organe musculaire qui pompe le sang dans tout le corps du chien."
     },
-    "dog-q4": {
-      "prompt": "Identifiez le groupe d'os du cou permettant de tourner la tête."
+    "dog-i-q1": {
+      "prompt": "Quel grand organe situé juste derrière le diaphragme filtre le sang et produit la bile ?"
     },
-    "salmon-q1": {
-      "prompt": "Quelle poche interne permet au saumon de régler sa flottabilité ?"
+    "dog-i-q2": {
+      "prompt": "Identifiez l'os plat et mobile de l'épaule qui relie le membre avant au tronc par des muscles."
     },
-    "salmon-q2": {
-      "prompt": "Localisez les organes respiratoires situés sous l'opercule."
+    "dog-i-q3": {
+      "prompt": "Localisez le groupe musculaire à l'avant de la cuisse qui étend le genou (grasset)."
     },
-    "salmon-q3": {
-      "prompt": "Quel muscle concentre l'énergie juste devant la nageoire de la queue ?"
+    "dog-a-q1": {
+      "prompt": "Cliquez sur la première vertèbre cervicale (C1) articulée directement avec l'occiput du crâne."
+    },
+    "dog-a-q2": {
+      "prompt": "Identifiez la coupole musculo-tendineuse qui sépare le thorax de l'abdomen et assure l'inspiration."
+    },
+    "dog-a-q3": {
+      "prompt": "Localisez la subdivision postérieure de l'encéphale responsable de l'équilibre et de la coordination motrice."
+    },
+    "salmon-b-q1": {
+      "prompt": "Quelle poche interne remplie de gaz permet au saumon de régler sa flottabilité ?"
+    },
+    "salmon-b-q2": {
+      "prompt": "Localisez l'ensemble des muscles du tronc qui font onduler le saumon pour nager."
+    },
+    "salmon-b-q3": {
+      "prompt": "Cliquez sur les organes respiratoires rouges situés sous les opercules."
+    },
+    "salmon-i-q1": {
+      "prompt": "Identifiez l'appareil osseux latéral (opercule et arcs) qui soutient et ventile les branchies."
+    },
+    "salmon-i-q2": {
+      "prompt": "Localisez la masse musculaire dorsale située au-dessus du septum horizontal."
+    },
+    "salmon-i-q3": {
+      "prompt": "Cliquez sur le long organe foncé collé sous la colonne vertébrale qui assure l'osmorégulation."
+    },
+    "salmon-a-q1": {
+      "prompt": "Identifiez les concrétions calcaires de l'oreille interne détectant les accélérations et l'équilibre."
+    },
+    "salmon-a-q2": {
+      "prompt": "Localisez la bande superficielle de fibres musculaires rouges aérobies spécialisée dans la nage d'endurance."
+    },
+    "salmon-a-q3": {
+      "prompt": "Cliquez sur les pièces osseuses internes (radiaux) qui ancrent les nageoires dorsale et anale dans le tronc."
     }
   },
   "achievements": {

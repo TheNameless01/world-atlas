@@ -1,23 +1,34 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Compass,
   Eye,
   EyeOff,
   Focus,
+  GitBranch,
   Layers,
   Play,
   RotateCcw,
   Search,
   Square,
+  Tag,
 } from 'lucide-react';
 import { SOURCE_REFERENCES } from '../anatomy/manifest';
-import { getStructureById, getStructuresBySpecies } from '../anatomy/structures';
+import {
+  getStructureAncestors,
+  getStructureById,
+  getStructureChildren,
+  getStructuresForLevel,
+  resolveStructureForLevel,
+} from '../anatomy/structures';
 import { CREATURES } from '../creatures/registry';
 import { GUIDED_STAGES, GUIDED_TOURS } from '../education/curriculum';
 import { normalizeSearchText, useI18n } from '../i18n/I18nProvider';
 import type {
+  AnatomicalRegionId,
+  AnatomicalStructureMeta,
   AnatomicalSystemId,
   CameraPreset,
   ExplorationMode,
@@ -44,12 +55,34 @@ interface ExplorerViewProps {
 
 const SYSTEMS: AnatomicalSystemId[] = ['skeleton', 'muscles', 'organs', 'skin'];
 
+const REGION_ORDER: AnatomicalRegionId[] = [
+  'head-neck',
+  'trunk-axial',
+  'forelimb',
+  'hindlimb',
+  'tail-pelvic',
+  'fins-propulsion',
+  'cardiorespiratory',
+  'digestive',
+  'urogenital',
+  'nervous-sensory',
+  'integument',
+];
+
 const DEFAULT_LAYERS: LayerState = {
   skeleton: 'visible',
   muscles: 'visible',
   organs: 'visible',
   skin: 'visible',
 };
+
+function uniqueResolved(ids: string[], level: LearningLevel): string[] {
+  const out = new Set<string>();
+  for (const id of ids) {
+    out.add(resolveStructureForLevel(id, level));
+  }
+  return Array.from(out);
+}
 
 export const ExplorerView: React.FC<ExplorerViewProps> = ({
   speciesId,
@@ -72,7 +105,10 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
     [],
   );
 
-  const structures = useMemo(() => getStructuresBySpecies(speciesId), [speciesId]);
+  const structures = useMemo(
+    () => getStructuresForLevel(speciesId, learningLevel),
+    [speciesId, learningLevel],
+  );
 
   const [guidedStage, setGuidedStage] = useState<number>(1);
   const [layerState, setLayerState] = useState<LayerState>({
@@ -84,8 +120,8 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
   const [dissectionDepth, setDissectionDepth] = useState<number>(100);
   const [explodeFactor, setExplodeFactor] = useState<number>(0);
 
-  const [selectedStructureId, setSelectedStructureId] = useState<string | null>(
-    initialStructureId ?? null,
+  const [selectedStructureId, setSelectedStructureId] = useState<string | null>(() =>
+    initialStructureId ? resolveStructureForLevel(initialStructureId, learningLevel) : null,
   );
   const [hoveredStructureId, setHoveredStructureId] = useState<string | null>(null);
   const [isolatedStructureId, setIsolatedStructureId] = useState<string | null>(null);
@@ -96,6 +132,9 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
   const [dockVisible, setDockVisible] = useState(true);
   const [tourActive, setTourActive] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
+  const [show3dLabels, setShow3dLabels] = useState(true);
+  const [compareNeighbors, setCompareNeighbors] = useState(false);
+  const [collapsedRegions, setCollapsedRegions] = useState<Set<AnatomicalRegionId>>(new Set());
 
   // Sync guided stage layers when in guided mode
   useEffect(() => {
@@ -125,18 +164,19 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
   // Apply initialStructureId jump from Lessons
   useEffect(() => {
     if (initialStructureId) {
-      const meta = getStructureById(initialStructureId);
+      const resolvedId = resolveStructureForLevel(initialStructureId, learningLevel);
+      const meta = getStructureById(resolvedId);
       if (meta && meta.speciesId === speciesId) {
-        setSelectedStructureId(initialStructureId);
+        setSelectedStructureId(resolvedId);
         setLayerState((prev) => ({
           ...prev,
           [meta.system]: 'visible',
           skin: meta.system === 'skin' ? 'visible' : 'ghost',
         }));
-        setTimeout(() => viewportRef.current?.focusStructure(initialStructureId), 150);
+        setTimeout(() => viewportRef.current?.focusStructure(resolvedId), 180);
       }
     }
-  }, [initialStructureId, speciesId]);
+  }, [initialStructureId, speciesId, learningLevel]);
 
   // Reset per-structure overrides on species switch
   useEffect(() => {
@@ -144,14 +184,26 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
     setIsolatedStructureId(null);
     setHiddenStructureIds([]);
     setGhostedStructureIds([]);
+    setCompareNeighbors(false);
     setExplodeFactor(0);
     setTourActive(false);
+    setCollapsedRegions(new Set());
     if (!initialStructureId) {
       setSelectedStructureId(null);
     }
   }, [speciesId, initialStructureId]);
 
-  // Guided Tour timer (elvarofficial/teardown idle/tour pattern, yields on user interaction)
+  // Intelligent level switching: preserve selection/isolation/hidden/ghosted across detail levels
+  const handleLevelChange = (nextLevel: LearningLevel) => {
+    if (nextLevel === learningLevel) return;
+    setSelectedStructureId((prev) => (prev ? resolveStructureForLevel(prev, nextLevel) : null));
+    setIsolatedStructureId((prev) => (prev ? resolveStructureForLevel(prev, nextLevel) : null));
+    setHiddenStructureIds((prev) => uniqueResolved(prev, nextLevel));
+    setGhostedStructureIds((prev) => uniqueResolved(prev, nextLevel));
+    onChangeLevel(nextLevel);
+  };
+
+  // Guided Tour timer (yields on user interaction)
   useEffect(() => {
     if (!tourActive) return;
     const steps = GUIDED_TOURS[speciesId] ?? [];
@@ -161,15 +213,16 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
     }
 
     const step = steps[tourIndex % steps.length];
-    setSelectedStructureId(step.structureId);
-    onExploreStructure(speciesId, step.structureId);
+    const targetId = resolveStructureForLevel(step.structureId, learningLevel);
+    setSelectedStructureId(targetId);
+    onExploreStructure(speciesId, targetId);
     setLayerState({
       skeleton: step.system === 'skeleton' ? 'visible' : 'ghost',
       muscles: step.system === 'muscles' ? 'visible' : 'hidden',
       organs: step.system === 'organs' ? 'visible' : 'hidden',
       skin: step.system === 'skin' ? 'visible' : 'hidden',
     });
-    viewportRef.current?.focusStructure(step.structureId);
+    viewportRef.current?.focusStructure(targetId);
 
     const timer = window.setTimeout(() => {
       setTourIndex((prev) => (prev + 1) % steps.length);
@@ -177,12 +230,16 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
 
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tourActive, tourIndex, speciesId]);
+  }, [tourActive, tourIndex, speciesId, learningLevel]);
 
   const handleSelectStructure = (id: string | null) => {
-    setSelectedStructureId(id);
-    if (id) {
-      onExploreStructure(speciesId, id);
+    const resolved = id ? resolveStructureForLevel(id, learningLevel) : null;
+    setSelectedStructureId(resolved);
+    if (!resolved) {
+      setCompareNeighbors(false);
+    }
+    if (resolved) {
+      onExploreStructure(speciesId, resolved);
     }
   };
 
@@ -217,6 +274,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
     setIsolatedStructureId(null);
     setHiddenStructureIds([]);
     setGhostedStructureIds([]);
+    setCompareNeighbors(false);
     setExplodeFactor(0);
     setLayerState({ ...DEFAULT_LAYERS });
     setDissectionDepth(100);
@@ -229,16 +287,112 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
     return structures.filter((s) => {
       const text = getStructureText(s.id);
       const hay = normalizeSearchText(
-        `${text?.name ?? ''} ${s.scientificName} ${t(`systems.${s.system}`)}`,
+        `${text?.name ?? ''} ${s.scientificName} ${t(`systems.${s.system}`)} ${t(`regions.${s.region}`)}`,
       );
       return hay.includes(q);
     });
   }, [structures, searchQuery, getStructureText, t]);
 
+  const groupedByRegion = useMemo(() => {
+    const map = new Map<AnatomicalRegionId, AnatomicalStructureMeta[]>();
+    for (const s of filteredStructures) {
+      const list = map.get(s.region) ?? [];
+      list.push(s);
+      map.set(s.region, list);
+    }
+    return REGION_ORDER.filter((r) => map.has(r)).map((r) => ({
+      region: r,
+      items: map.get(r)!,
+    }));
+  }, [filteredStructures]);
+
+  const toggleRegion = (region: AnatomicalRegionId) => {
+    setCollapsedRegions((prev) => {
+      const next = new Set(prev);
+      if (next.has(region)) next.delete(region);
+      else next.add(region);
+      return next;
+    });
+  };
+
   const selectedMeta = selectedStructureId ? getStructureById(selectedStructureId) : null;
   const selectedText = selectedMeta ? getStructureText(selectedMeta.id) : null;
   const hoveredText = hoveredStructureId ? getStructureText(hoveredStructureId) : null;
   const guidedText = getGuidedStageText(speciesId, guidedStage);
+
+  // Resolve relatedIds cleanly at current learningLevel
+  const resolvedRelatedMetas = useMemo(() => {
+    if (!selectedMeta) return [];
+    const seen = new Set<string>([selectedMeta.id]);
+    const list: AnatomicalStructureMeta[] = [];
+    for (const rawId of selectedMeta.relatedIds) {
+      const relId = resolveStructureForLevel(rawId, learningLevel);
+      if (seen.has(relId)) continue;
+      seen.add(relId);
+      const meta = getStructureById(relId);
+      if (meta && meta.visibleInLevels.includes(learningLevel)) {
+        list.push(meta);
+      }
+    }
+    return list;
+  }, [selectedMeta, learningLevel]);
+
+  const relatedHighlightIds = useMemo(() => {
+    if (!compareNeighbors || !selectedMeta) return [];
+    return resolvedRelatedMetas.map((m) => m.id);
+  }, [compareNeighbors, selectedMeta, resolvedRelatedMetas]);
+
+  // Compute level-adapted 3D projected label targets
+  const labelTargetIds = useMemo(() => {
+    if (!show3dLabels) return [];
+    if (learningLevel === 'beginner') {
+      return selectedStructureId ? [selectedStructureId] : [];
+    }
+    if (learningLevel === 'intermediate') {
+      const out = new Set<string>();
+      if (selectedStructureId) out.add(selectedStructureId);
+      for (const rel of resolvedRelatedMetas.slice(0, 3)) {
+        if (layerState[rel.system] !== 'hidden') out.add(rel.id);
+      }
+      if (out.size === 0) {
+        // Show up to 5 visible landmarks across active systems
+        for (const s of structures) {
+          if (layerState[s.system] === 'visible' && !hiddenStructureIds.includes(s.id)) {
+            out.add(s.id);
+            if (out.size >= 5) break;
+          }
+        }
+      }
+      return Array.from(out);
+    }
+    // Advanced: selected + related anatomical neighbors
+    const out = new Set<string>();
+    if (selectedStructureId) out.add(selectedStructureId);
+    for (const rel of resolvedRelatedMetas.slice(0, 5)) {
+      if (layerState[rel.system] !== 'hidden') out.add(rel.id);
+    }
+    return Array.from(out);
+  }, [
+    show3dLabels,
+    learningLevel,
+    selectedStructureId,
+    resolvedRelatedMetas,
+    layerState,
+    structures,
+    hiddenStructureIds,
+  ]);
+
+  const selectedAncestors = useMemo(
+    () => (selectedMeta ? getStructureAncestors(selectedMeta.id) : []),
+    [selectedMeta],
+  );
+
+  const selectedFinerChildren = useMemo(() => {
+    if (!selectedMeta) return [];
+    return getStructureChildren(selectedMeta.id).filter(
+      (c) => !c.visibleInLevels.includes(learningLevel),
+    );
+  }, [selectedMeta, learningLevel]);
 
   const PrevIcon = dir === 'rtl' ? ChevronRight : ChevronLeft;
   const NextIcon = dir === 'rtl' ? ChevronLeft : ChevronRight;
@@ -295,6 +449,20 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* 3D Labels Toggle */}
+          <button
+            type="button"
+            onClick={() => setShow3dLabels((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              show3dLabels
+                ? 'bg-teal-50 text-teal-800 border border-teal-200'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            <Tag className="w-3.5 h-3.5" />
+            <span>{t('explorer.labels3dToggle')}</span>
+          </button>
+
           {/* Guided Auto-Tour Button */}
           <button
             type="button"
@@ -319,9 +487,9 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
           {/* Learning Level */}
           <select
             value={learningLevel}
-            onChange={(e) => onChangeLevel(e.target.value as LearningLevel)}
+            onChange={(e) => handleLevelChange(e.target.value as LearningLevel)}
             aria-label={t('levels.label')}
-            className="px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
+            className="px-2.5 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
           >
             <option value="beginner">{t('levels.beginner')}</option>
             <option value="intermediate">{t('levels.intermediate')}</option>
@@ -344,7 +512,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
 
       {/* Main 3-Zone Explorer Grid */}
       <div className="grid lg:grid-cols-12 gap-3 items-stretch">
-        {/* Start Rail: Controls & Structure Index */}
+        {/* Start Rail: Controls & Collapsible Region Structure Index */}
         <aside className="lg:col-span-3 bg-white border border-slate-200 rounded-xl p-4 flex flex-col gap-4 lg:max-h-[calc(100vh-11rem)] overflow-y-auto">
           {/* Mode A: Guided Construction */}
           {mode === 'guided' && (
@@ -356,7 +524,6 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
                 </span>
               </div>
 
-              {/* 4 Stage Stepper */}
               <div className="grid grid-cols-4 gap-1.5">
                 {[1, 2, 3, 4].map((st) => (
                   <button
@@ -426,7 +593,6 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
                 </button>
               </div>
 
-              {/* Dissection Slider */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-xs text-slate-600">
                   <span>{t('camera.dissectionSlider')}</span>
@@ -531,8 +697,15 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
             </div>
           )}
 
-          {/* Bilingual Search & Structure Index */}
-          <div className="space-y-2 flex-1 min-h-[180px] flex flex-col">
+          {/* Bilingual Search & Region-Grouped Structure Tree */}
+          <div className="space-y-2 flex-1 min-h-[190px] flex flex-col">
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span className="font-semibold text-slate-700">{t('explorer.treeView')}</span>
+              <span className="tabular-nums font-medium text-teal-700">
+                {structures.length} {t('explorer.structureCount')}
+              </span>
+            </div>
+
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-2.5 pointer-events-none" />
               <input
@@ -544,39 +717,73 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
               />
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 pe-1">
-              {filteredStructures.map((st) => {
-                const text = getStructureText(st.id);
-                const isSelected = selectedStructureId === st.id;
-                const isHidden =
-                  hiddenStructureIds.includes(st.id) || layerState[st.system] === 'hidden';
+            <div className="flex-1 overflow-y-auto space-y-2 pe-1">
+              {groupedByRegion.map(({ region, items }) => {
+                const isCollapsed = !searchQuery && collapsedRegions.has(region);
                 return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => {
-                      setTourActive(false);
-                      if (layerState[st.system] === 'hidden') {
-                        setSystemMode(st.system, 'visible');
-                      }
-                      setHiddenStructureIds((prev) => prev.filter((x) => x !== st.id));
-                      handleSelectStructure(st.id);
-                      viewportRef.current?.focusStructure(st.id);
-                    }}
-                    className={`w-full py-2 px-2 text-start rounded-md transition-colors cursor-pointer ${
-                      isSelected ? 'bg-teal-50 text-teal-900' : 'hover:bg-slate-50'
-                    }`}
-                  >
-                    <p className="text-xs font-medium truncate">
-                      {text?.name ?? st.id}
-                    </p>
-                    <p className="text-[11px] text-slate-500 flex items-center gap-1.5 truncate">
-                      <span>{t(`systems.${st.system}`)}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="italic truncate">{st.scientificName}</span>
-                      {isHidden && <span className="text-amber-700">({t('layerStates.hidden')})</span>}
-                    </p>
-                  </button>
+                  <div key={region} className="border border-slate-100 rounded-lg overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => toggleRegion(region)}
+                      className="w-full px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-start text-[11px] font-semibold text-slate-700 cursor-pointer"
+                    >
+                      <span className="truncate">{t(`regions.${region}`)}</span>
+                      <span className="flex items-center gap-1.5 text-slate-500 shrink-0 tabular-nums">
+                        <span>{items.length}</span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-transform ${
+                            isCollapsed ? '-rotate-90' : ''
+                          }`}
+                        />
+                      </span>
+                    </button>
+
+                    {!isCollapsed && (
+                      <div className="divide-y divide-slate-100">
+                        {items.map((st) => {
+                          const text = getStructureText(st.id);
+                          const isSelected = selectedStructureId === st.id;
+                          const isHidden =
+                            hiddenStructureIds.includes(st.id) ||
+                            layerState[st.system] === 'hidden';
+                          return (
+                            <button
+                              key={st.id}
+                              type="button"
+                              onClick={() => {
+                                setTourActive(false);
+                                if (layerState[st.system] === 'hidden') {
+                                  setSystemMode(st.system, 'visible');
+                                }
+                                setHiddenStructureIds((prev) => prev.filter((x) => x !== st.id));
+                                handleSelectStructure(st.id);
+                                viewportRef.current?.focusStructure(st.id);
+                              }}
+                              className={`w-full py-1.5 px-2.5 text-start transition-colors cursor-pointer ${
+                                isSelected ? 'bg-teal-50 text-teal-900' : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              <p className="text-xs font-medium truncate">
+                                {text?.name ?? st.id}
+                              </p>
+                              <p className="text-[11px] text-slate-500 flex items-center gap-1.5 truncate">
+                                <span>{t(`systems.${st.system}`)}</span>
+                                <span aria-hidden="true">·</span>
+                                <span className="italic truncate" dir="ltr">
+                                  {st.scientificName}
+                                </span>
+                                {isHidden && (
+                                  <span className="text-amber-700">
+                                    ({t('layerStates.hidden')})
+                                  </span>
+                                )}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>
@@ -593,6 +800,8 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
             isolatedStructureId={isolatedStructureId}
             hiddenStructureIds={hiddenStructureIds}
             ghostedStructureIds={ghostedStructureIds}
+            relatedHighlightIds={relatedHighlightIds}
+            labelTargetIds={labelTargetIds}
             explodeFactor={explodeFactor}
             quality={quality}
             learningLevel={learningLevel}
@@ -680,15 +889,30 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
           ) : (
             <div className="space-y-4">
               <div className="space-y-1 pb-3 border-b border-slate-100">
-                <div className="text-xs text-slate-500 flex items-center gap-1.5">
+                <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-teal-700">
                     {t(`systems.${selectedMeta.system}`)}
                   </span>
                   <span aria-hidden="true">·</span>
+                  <span>{t(`regions.${selectedMeta.region}`)}</span>
+                  <span aria-hidden="true">·</span>
                   <span>{t(`levels.${learningLevel}`)}</span>
                 </div>
+
+                {selectedAncestors.length > 0 && (
+                  <p className="text-[11px] text-slate-400 flex flex-wrap items-center gap-1">
+                    {selectedAncestors.map((anc) => (
+                      <span key={anc.id}>
+                        {getStructureText(anc.id)?.name ?? anc.id} ›
+                      </span>
+                    ))}
+                  </p>
+                )}
+
                 <h2 className="text-lg font-bold text-slate-900">{selectedText.name}</h2>
-                <p className="text-xs italic text-slate-500">{selectedMeta.scientificName}</p>
+                <p className="text-xs italic text-slate-500 inline-block" dir="ltr">
+                  {selectedMeta.scientificName}
+                </p>
               </div>
 
               {/* Part-level Dissection Actions */}
@@ -777,30 +1001,122 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
                   </p>
                   <p className="text-slate-700">{selectedText.importance}</p>
                 </div>
+
+                {/* Intermediate & Advanced Anatomical Relations */}
+                {learningLevel !== 'beginner' &&
+                  (selectedText.origin ||
+                    selectedText.insertion ||
+                    selectedText.innervation ||
+                    selectedText.clinicalNote) && (
+                    <div className="pt-2 border-t border-slate-100 space-y-2">
+                      {selectedText.origin && (
+                        <div>
+                          <p className="font-semibold text-slate-500">
+                            {t('explorer.originLabel')}
+                          </p>
+                          <p className="text-slate-700">{selectedText.origin}</p>
+                        </div>
+                      )}
+                      {selectedText.insertion && (
+                        <div>
+                          <p className="font-semibold text-slate-500">
+                            {t('explorer.insertionLabel')}
+                          </p>
+                          <p className="text-slate-700">{selectedText.insertion}</p>
+                        </div>
+                      )}
+                      {learningLevel === 'advanced' && selectedText.innervation && (
+                        <div>
+                          <p className="font-semibold text-slate-500">
+                            {t('explorer.innervationLabel')}
+                          </p>
+                          <p className="text-slate-700">{selectedText.innervation}</p>
+                        </div>
+                      )}
+                      {selectedText.clinicalNote && (
+                        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                          <p className="font-semibold text-teal-800 mb-0.5">
+                            {t('explorer.clinicalNoteLabel')}
+                          </p>
+                          <p className="text-slate-700">{selectedText.clinicalNote}</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
               </div>
 
-              {/* Related Structures */}
-              {selectedMeta.relatedIds.length > 0 && (
-                <div className="space-y-1.5 pt-2 border-t border-slate-100">
-                  <p className="text-xs font-semibold text-slate-500">
-                    {t('explorer.relatedLabel')}
+              {/* Finer subdivisions hint if available at higher level */}
+              {selectedFinerChildren.length > 0 && (
+                <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                  <p className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
+                    <GitBranch className="w-3.5 h-3.5 text-teal-700" />
+                    <span>{t('explorer.subdivisionsHint')}</span>
                   </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleLevelChange(
+                        learningLevel === 'beginner' ? 'intermediate' : 'advanced',
+                      )
+                    }
+                    className="w-full py-1.5 px-2.5 text-xs font-medium text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors cursor-pointer"
+                  >
+                    {t(
+                      learningLevel === 'beginner'
+                        ? 'explorer.unlockIntermediate'
+                        : 'explorer.unlockAdvanced',
+                    )}{' '}
+                    ({selectedFinerChildren.length})
+                  </button>
+                </div>
+              )}
+
+              {/* Related Structures + Compare Neighbors Highlight */}
+              {resolvedRelatedMetas.length > 0 && (
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-slate-500">
+                      {t('explorer.relatedLabel')}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCompareNeighbors((v) => !v);
+                        // Make sure related systems are visible when comparing
+                        if (!compareNeighbors) {
+                          setLayerState((prev) => {
+                            const next = { ...prev };
+                            for (const rm of resolvedRelatedMetas) {
+                              if (next[rm.system] === 'hidden') next[rm.system] = 'visible';
+                            }
+                            return next;
+                          });
+                        }
+                      }}
+                      className={`text-[11px] font-medium px-2 py-0.5 rounded transition-colors cursor-pointer ${
+                        compareNeighbors
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      {t('explorer.compareNeighbors')}
+                    </button>
+                  </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {selectedMeta.relatedIds.map((relId) => {
-                      const relMeta = getStructureById(relId);
-                      const relText = getStructureText(relId);
-                      if (!relMeta || !relText) return null;
+                    {resolvedRelatedMetas.map((relMeta) => {
+                      const relText = getStructureText(relMeta.id);
+                      if (!relText) return null;
                       return (
                         <button
-                          key={relId}
+                          key={relMeta.id}
                           type="button"
                           onClick={() => {
                             setIsolatedStructureId(null);
                             if (layerState[relMeta.system] === 'hidden') {
                               setSystemMode(relMeta.system, 'visible');
                             }
-                            handleSelectStructure(relId);
-                            viewportRef.current?.focusStructure(relId);
+                            handleSelectStructure(relMeta.id);
+                            viewportRef.current?.focusStructure(relMeta.id);
                           }}
                           className="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-slate-700 rounded-md transition-colors cursor-pointer"
                         >

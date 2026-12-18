@@ -29,7 +29,13 @@ function AppShell() {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
 
   const handleOpenExplorer = useCallback(
-    (speciesId: string, mode: ExplorationMode = 'guided', structureId: string | null = null) => {
+    (
+      speciesId: string,
+      mode: ExplorationMode = 'guided',
+      structureId: string | null = null,
+      targetLevel?: LearningLevel,
+    ) => {
+      if (targetLevel) setLearningLevel(targetLevel);
       setActiveSpeciesId(speciesId);
       setExplorerMode(mode);
       setJumpStructureId(structureId);
@@ -117,8 +123,8 @@ function AppShell() {
             completedLessons={progress.completedLessons}
             onChangeLevel={setLearningLevel}
             onToggleLesson={handleToggleLesson}
-            onViewStructureIn3D={(sid, stId) =>
-              handleOpenExplorer(sid, 'dissection', stId)
+            onViewStructureIn3D={(sid, stId, lessonLvl) =>
+              handleOpenExplorer(sid, 'dissection', stId, lessonLvl)
             }
           />
         )}
@@ -127,6 +133,7 @@ function AppShell() {
           <QuizzesView
             learningLevel={learningLevel}
             quality={quality}
+            onChangeLevel={setLearningLevel}
             onRecordScore={handleRecordQuizScore}
           />
         )}
