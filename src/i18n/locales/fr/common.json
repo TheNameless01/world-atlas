@@ -1,0 +1,207 @@
+{
+  "app": {
+    "brand": "Anatomia Atlas",
+    "subtitle": "Plateforme d'anatomie 3D progressive",
+    "skipToContent": "Aller au contenu principal"
+  },
+  "nav": {
+    "home": "Accueil",
+    "library": "Créatures",
+    "explorer": "Explorateur 3D",
+    "learn": "Apprendre",
+    "quizzes": "Quiz & Défis",
+    "progress": "Progression",
+    "settings": "Paramètres"
+  },
+  "actions": {
+    "explore3d": "Explorer en 3D",
+    "viewDetails": "Voir la fiche",
+    "backToLibrary": "Retour aux créatures",
+    "reset": "Réinitialiser",
+    "deselect": "Désélectionner",
+    "isolate": "Isoler",
+    "hide": "Masquer",
+    "ghost": "Transparence",
+    "show": "Afficher",
+    "restoreAll": "Tout restaurer",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "finish": "Terminer",
+    "startTour": "Visite guidée",
+    "stopTour": "Arrêter la visite",
+    "viewIn3d": "Voir en 3D",
+    "checkAnswer": "Vérifier",
+    "retry": "Recommencer",
+    "exportProgress": "Exporter la progression",
+    "resetProgress": "Effacer la progression",
+    "runValidation": "Vérifier l'intégrité",
+    "hideControls": "Masquer les contrôles",
+    "showControls": "Afficher les contrôles",
+    "openExplorer": "Ouvrir l'explorateur"
+  },
+  "languages": {
+    "label": "Langue",
+    "fr": "Français",
+    "ar": "العربية"
+  },
+  "levels": {
+    "label": "Niveau",
+    "beginner": "Débutant",
+    "intermediate": "Intermédiaire",
+    "advanced": "Avancé",
+    "beginnerDesc": "Explications simples, vocabulaire accessible et repères visuels clairs.",
+    "intermediateDesc": "Fonctions physiologiques, liens entre systèmes et défis interactifs.",
+    "advancedDesc": "Nomenclature scientifique, rapports anatomiques précis et détails structurels."
+  },
+  "quality": {
+    "label": "Qualité 3D",
+    "low": "Basse (économie)",
+    "medium": "Moyenne (équilibrée)",
+    "high": "Haute (détaillée)"
+  },
+  "systems": {
+    "skeleton": "Squelette",
+    "muscles": "Muscles",
+    "organs": "Organes internes",
+    "skin": "Peau et apparence"
+  },
+  "modes": {
+    "guided": "Construction guidée",
+    "layers": "Couches libres",
+    "dissection": "Dissection interactive"
+  },
+  "camera": {
+    "presets": "Vues",
+    "iso": "3/4",
+    "front": "Avant",
+    "back": "Arrière",
+    "left": "Gauche",
+    "right": "Droite",
+    "top": "Dessus",
+    "bottom": "Dessous",
+    "reset": "Centrer",
+    "explode": "Vue éclatée",
+    "dissectionSlider": "Curseur de dissection"
+  },
+  "layerStates": {
+    "visible": "Visible",
+    "ghost": "Fantôme",
+    "hidden": "Masqué"
+  },
+  "categories": {
+    "all": "Tous les groupes",
+    "mammals": "Mammifères",
+    "fish": "Poissons",
+    "birds": "Oiseaux",
+    "reptiles": "Reptiles",
+    "amphibians": "Amphibiens",
+    "humans": "Humains"
+  },
+  "availability": {
+    "available": "Modèle 3D interactif disponible",
+    "awaiting-assets": "En attente d'actifs 3D vérifiés"
+  },
+  "accuracy": {
+    "ct-reconstructed": "Reconstruction TDM",
+    "veterinary-verified": "Validé vétérinaire",
+    "educational-schematic": "Schéma anatomique éducatif procédural",
+    "unverified": "Exactitude non vérifiée",
+    "missing": "Actif manquant"
+  },
+  "home": {
+    "kicker": "Atlas scientifique interactif",
+    "title": "Construire et explorer le vivant couche par couche",
+    "description": "Découvrez comment le squelette, les muscles, les organes internes et le tégument s'assemblent pour former chaque créature.",
+    "featuredTitle": "Créatures prêtes pour l'exploration 3D",
+    "stagesTitle": "Une progression anatomique en quatre étapes",
+    "stage1Title": "1. Squelette",
+    "stage1Desc": "La charpente osseuse qui soutient le corps et protège les organes vitaux.",
+    "stage2Title": "2. Muscles",
+    "stage2Desc": "Les tissus contractiles attachés aux os pour produire les mouvements.",
+    "stage3Title": "3. Organes internes",
+    "stage3Desc": "Le cœur, les poumons ou branchies, le cerveau et le système digestif.",
+    "stage4Title": "4. Peau et tégument",
+    "stage4Desc": "L'enveloppe externe, le pelage ou les écailles qui protègent l'organisme."
+  },
+  "library": {
+    "title": "Bibliothèque des créatures",
+    "subtitle": "Sélectionnez une espèce disponible ou consultez l'état d'avancement des actifs anatomiques.",
+    "searchPlaceholder": "Rechercher une espèce...",
+    "empty": "Aucune espèce ne correspond à votre filtre.",
+    "systemsCount": "systèmes disponibles"
+  },
+  "detail": {
+    "scientificName": "Nom scientifique",
+    "category": "Groupe animal",
+    "availableSystems": "Systèmes anatomiques disponibles",
+    "supportedLevels": "Niveaux pédagogiques",
+    "provenanceTitle": "Provenance et licences des actifs",
+    "missingNotice": "Cette espèce est répertoriée dans l'architecture extensible, mais ses fichiers GLB anatomiques vérifiés ne sont pas encore intégrés localement."
+  },
+  "explorer": {
+    "searchPlaceholder": "Rechercher un os, muscle, organe (FR / AR / Latin)...",
+    "noSelection": "Cliquez sur une structure du modèle 3D ou choisissez-la dans l'index pour afficher ses détails.",
+    "scientificLabel": "Terme scientifique",
+    "systemLabel": "Système",
+    "accuracyLabel": "Statut anatomique",
+    "descriptionLabel": "Description",
+    "functionLabel": "Fonction principale",
+    "locationLabel": "Localisation",
+    "importanceLabel": "Importance éducative",
+    "relatedLabel": "Structures associées",
+    "guidedStage": "Étape",
+    "tourActive": "Visite guidée active — touchez le modèle pour reprendre le contrôle.",
+    "loading": "Préparation du modèle 3D...",
+    "webglError": "WebGL n'est pas disponible sur cet appareil. Vérifiez l'accélération matérielle.",
+    "structureCount": "structures indexées",
+    "hiddenNotice": "Structure masquée",
+    "isolatedNotice": "Structure isolée",
+    "presentationNote": "Présentation simplifiée adaptée au niveau débutant (niveaux Intermédiaire et Avancé disponibles).",
+    "advancedNote": "Vue anatomique détaillée avec nomenclature scientifique complète."
+  },
+  "learn": {
+    "title": "Centre d'apprentissage",
+    "subtitle": "Leçons structurées par espèce, système anatomique et niveau de maîtrise.",
+    "minutes": "min",
+    "completed": "Terminé",
+    "markComplete": "Marquer comme terminé",
+    "structuresCovered": "Structures étudiées"
+  },
+  "quizzes": {
+    "title": "Quiz et défis anatomiques",
+    "subtitle": "Testez vos connaissances par identification directe en 3D ou questions ciblées.",
+    "selectSpecies": "Choisir une créature",
+    "questionProgress": "Question",
+    "score": "Score",
+    "correct": "Bonne réponse !",
+    "incorrect": "Ce n'est pas cette structure.",
+    "clickTargetPrompt": "Cliquez directement sur la structure demandée dans le modèle 3D ci-dessous :",
+    "targetLabel": "Structure à localiser",
+    "finishedTitle": "Défi terminé"
+  },
+  "progress": {
+    "title": "Suivi de progression",
+    "subtitle": "Votre progression est enregistrée localement sur cet appareil sans compte requis.",
+    "structuresExplored": "Structures explorées",
+    "stagesCompleted": "Étapes guidées validées",
+    "quizzesCompleted": "Quiz réussis",
+    "achievements": "Récompenses débloquées",
+    "locked": "Verrouillé",
+    "unlocked": "Débloqué"
+  },
+  "settings": {
+    "title": "Paramètres, actifs et diagnostics",
+    "preferencesTitle": "Préférences d'affichage et de performance",
+    "offlineTitle": "Fonctionnement hors ligne et Tauri Windows",
+    "offlineDesc": "Tout le contenu pédagogique, les traductions JSON et les géométries 3D fonctionnent localement sans connexion Internet. Le manifeste PWA et la structure Vite permettent l'empaquetage Tauri pour Windows sans modifier le frontend.",
+    "manifestTitle": "Inventaire des actifs et provenance",
+    "validatorTitle": "Validation d'intégrité du contenu",
+    "validatorDesc": "Vérifie les doublons d'identifiants, les clés de traduction FR/AR, les références d'actifs et la cohérence des maillages.",
+    "colAssetId": "Identifiant",
+    "colSpecies": "Espèce",
+    "colFormat": "Format",
+    "colLicense": "Licence",
+    "colAccuracy": "Exactitude",
+    "colStatus": "État"
+  }
+}

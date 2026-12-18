@@ -1,0 +1,543 @@
+{
+  "creatures": {
+    "dog": {
+      "name": "Chien domestique",
+      "description": "Mammifère carnivore quadrupède idéal pour comprendre l'organisation anatomique des mammifères : colonne vertébrale souple, cage thoracique protectrice, musculature locomotrice puissante et organes vitaux spécialisés.",
+      "missingNote": ""
+    },
+    "salmon": {
+      "name": "Saumon atlantique",
+      "description": "Poisson osseux migrateur illustrant l'adaptation aquatique des vertébrés : squelette léger à rayons de nageoires, musculature segmentée en myomères, branchies respiratoires et vessie natatoire.",
+      "missingNote": ""
+    },
+    "human": {
+      "name": "Être humain",
+      "description": "Primates bipèdes à station verticale. Architecture prête pour intégrer les modèles anatomiques Z-Anatomy / BodyParts3D (licence CC-BY-NC-SA 4.0).",
+      "missingNote": "Les 7 fichiers GLB Z-Anatomy avec Draco ne sont pas encore inclus dans /public/models/humans/."
+    },
+    "frog": {
+      "name": "Grenouille rousse",
+      "description": "Amphibien adapté à la vie aquatique et terrestre. Architecture prête pour intégrer un modèle ostéologique et viscéral vérifié.",
+      "missingNote": "Aucun modèle GLB multi-couches vérifié n'est encore fourni dans /public/models/amphibians/."
+    }
+  },
+  "structures": {
+    "dog-skel-skull": {
+      "name": "Crâne et mandibule",
+      "location": "Extrémité antérieure de la tête",
+      "function": "Protège le cerveau et les organes des sens, et porte la mâchoire pour saisir la nourriture.",
+      "importance": "Illustre l'adaptation du museau allongé et de la dentition carnivore.",
+      "levels": {
+        "beginner": "La boîte solide de la tête qui protège le cerveau et forme le museau et les mâchoires.",
+        "intermediate": "Ensemble d'os soudés protégeant l'encéphale, les yeux et l'oreille interne, articulé avec la mandibule mobile.",
+        "advanced": "Cranium allongé dolichocéphale/mésocéphale incluant crête sagittale, arcades zygomatiques et articulation temporo-mandibulaire."
+      }
+    },
+    "dog-skel-cervical": {
+      "name": "Vertèbres cervicales",
+      "location": "Région du cou (C1 à C7)",
+      "function": "Soutient la tête et permet des mouvements souples de rotation et d'inclinaison.",
+      "importance": "Sept vertèbres communes à presque tous les mammifères.",
+      "levels": {
+        "beginner": "Les 7 os du cou qui permettent au chien de tourner et lever la tête.",
+        "intermediate": "Série de sept vertèbres (atlas C1, axis C2 jusqu'à C7) offrant mobilité et passage à la moelle épinière.",
+        "advanced": "Rachis cervical (C1–C7) comprenant l'atlas à larges ailes et l'axis à processus odontoïde assurant la rotation crânienne."
+      }
+    },
+    "dog-skel-spine": {
+      "name": "Colonne thoracique et lombaire",
+      "location": "Axe dorsal du tronc",
+      "function": "Transmet la propulsion des membres postérieurs et protège la moelle épinière.",
+      "importance": "Sa souplesse dorsale augmente l'amplitude du galop.",
+      "levels": {
+        "beginner": "La grande chaîne d'os le long du dos qui relie le cou au bassin.",
+        "intermediate": "Vertèbres thoraciques (13) portant les côtes et vertèbres lombaires (7) offrant flexion et extension du tronc.",
+        "advanced": "Rachis thoraco-lombaire (T1–T13, L1–L7) avec processus épineux orientés vers le diaphragme anticlinal en T11."
+      }
+    },
+    "dog-skel-ribcage": {
+      "name": "Cage thoracique et sternum",
+      "location": "Paroi du thorax",
+      "function": "Protège le cœur et les poumons tout en participant aux mouvements respiratoires.",
+      "importance": "Treize paires de côtes courbes articulées ventralement avec le sternum.",
+      "levels": {
+        "beginner": "La cage formée par les côtes qui protège le cœur et les poumons comme un bouclier.",
+        "intermediate": "Treize paires de côtes reliées au sternum par des cartilages costaux permettant l'expansion pulmonaire.",
+        "advanced": "Thorax osseux composé de 9 côtes sternales, 3 asternales, 1 flottante et d'un sternum à huit sternèbres."
+      }
+    },
+    "dog-skel-scapula": {
+      "name": "Omoplates (Scapulas)",
+      "location": "Partie supérieure de l'épaule, de chaque côté du thorax",
+      "function": "Ancre les muscles de l'épaule et absorbe les chocs à la réception des sauts.",
+      "importance": "Chez le chien, l'absence de clavicule complète laisse l'omoplate très mobile.",
+      "levels": {
+        "beginner": "Les deux os plats des épaules qui glissent sur les côtés de la poitrine.",
+        "intermediate": "Os plats triangulaires suspendus par des muscles au thorax (synsarcose) sans véritable clavicule osseuse.",
+        "advanced": "Scapulas paires présentant une épine scapulaire centrale séparant les fosses supra- et infra-épineuses."
+      }
+    },
+    "dog-skel-forelimb": {
+      "name": "Membres thoraciques (Humérus, Radius, Ulna)",
+      "location": "Pattes avant, entre l'épaule et le poignet",
+      "function": "Soutient la majeure partie du poids avant et absorbe l'impact de la course.",
+      "importance": "Le coude forme une charnière robuste alignée sous le thorax.",
+      "levels": {
+        "beginner": "Les grands os des pattes avant qui portent le chien quand il marche et court.",
+        "intermediate": "Humérus proximal articulé avec le radius et l'ulna (cubitus) formant l'articulation du coude.",
+        "advanced": "Squelette du membre thoracique comprenant humérus à foramen supratrochléaire, radius porteur et ulna olécrânienne."
+      }
+    },
+    "dog-skel-pelvis": {
+      "name": "Bassin (Ceinture pelvienne)",
+      "location": "Région postérieure du tronc",
+      "function": "Relie la colonne vertébrale aux membres postérieurs et transmet la poussée.",
+      "importance": "Protège également une partie des organes pelviens.",
+      "levels": {
+        "beginner": "L'anneau d'os à l'arrière du dos où s'attachent les pattes arrière.",
+        "intermediate": "Fusion des os ilium, ischium et pubis formant l'acétabulum pour recevoir la tête du fémur.",
+        "advanced": "Ceinture pelvienne (os coxal pair) articulée au sacrum par l'articulation sacro-iliaque et soudée à la symphyse pelvienne."
+      }
+    },
+    "dog-skel-hindlimb": {
+      "name": "Membres pelviens (Fémur, Tibia, Fibula)",
+      "location": "Pattes arrière, de la hanche au jarret",
+      "function": "Génère la force principale de propulsion lors de la marche, du saut et du galop.",
+      "importance": "L'angle du genou et du jarret agit comme un ressort mécanique.",
+      "levels": {
+        "beginner": "Les os puissants des pattes arrière qui poussent le chien vers l'avant.",
+        "intermediate": "Fémur solide suivi du tibia et de la fibula formant le grasset (genou) et le tarse (jarret).",
+        "advanced": "Membre pelvien composé du fémur (trois trochanters), rotule sésamoïde, tibia crânial porteur et fibula grêle."
+      }
+    },
+    "dog-skel-tail": {
+      "name": "Vertèbres caudales (Queue)",
+      "location": "Prolongement postérieur du sacrum",
+      "function": "Aide à l'équilibre en virage rapide et sert à la communication sociale.",
+      "importance": "Comprend généralement entre 18 et 22 vertèbres mobiles.",
+      "levels": {
+        "beginner": "Les petits os articulés qui permettent au chien de remuer la queue.",
+        "intermediate": "Chaîne de vertèbres caudales de taille décroissante servant de balancier dynamique.",
+        "advanced": "Rachis caudal (Cd1–Cd20 env.) à arcs hémaux proximaux protégeant l'artère caudale médiane."
+      }
+    },
+    "dog-skel-paws": {
+      "name": "Extrémités et phalanges",
+      "location": "Bas des quatre membres",
+      "function": "Assure l'appui digitigrade sur le sol et amortit chaque foulée.",
+      "importance": "Le chien marche sur ses doigts (phalanges) et non à plat comme l'humain.",
+      "levels": {
+        "beginner": "Les petits os des pattes et des doigts sur lesquels le chien marche.",
+        "intermediate": "Os carpiens, tarsiens, métacarpiens/métatarsiens et phalanges adaptés à la marche digitigrade.",
+        "advanced": "Autopode digitigrade comprenant métapodes allongés et trois phalanges par doigt fonctionnel (II à V)."
+      }
+    },
+    "dog-musc-head": {
+      "name": "Muscles masticateurs (Masséter et Temporal)",
+      "location": "Joues et région temporale du crâne",
+      "function": "Ferment la mâchoire avec une forte pression pour mordre et mastiquer.",
+      "importance": "Comptent parmi les muscles les plus puissants proportionnellement chez les carnivores.",
+      "levels": {
+        "beginner": "Les muscles épais des joues qui donnent sa force à la mâchoire.",
+        "intermediate": "Masséter latéral et muscle temporal élévateurs de la mandibule.",
+        "advanced": "Complexe masticateur (m. masseter et m. temporalis) inséré sur la fosse temporale et l'arcade zygomatique."
+      }
+    },
+    "dog-musc-neck": {
+      "name": "Muscles du cou (Brachiocéphalique et Sternocéphalique)",
+      "location": "Côtés et face ventrale du cou, de la tête à l'épaule",
+      "function": "Fléchissent le cou, tournent la tête et tirent le membre antérieur vers l'avant.",
+      "importance": "Le muscle brachiocéphalique relie la tête et le cou directement à l'humérus.",
+      "levels": {
+        "beginner": "Les longs muscles du cou qui aident à tourner la tête et à avancer les pattes avant.",
+        "intermediate": "Muscles brachiocéphalique, sternocéphalique et omotransversaire mobilisant la tête et l'épaule.",
+        "advanced": "Musculature cervicale ventro-latérale (mm. brachiocephalicus, sternocephalicus, omotransversarius) agissant sur l'extension de la foulée."
+      }
+    },
+    "dog-musc-dorsal": {
+      "name": "Trapèze et grand dorsal",
+      "location": "Haut du dos et côtés du thorax",
+      "function": "Stabilisent l'omoplate et tirent le membre avant vers l'arrière pendant la foulée.",
+      "importance": "Relient le membre antérieur au tronc pour une course fluide.",
+      "levels": {
+        "beginner": "Les larges muscles du dos qui aident les épaules et les pattes avant à bouger.",
+        "intermediate": "Nappes musculaires dorsales contrôlant la protraction, l'élévation et la rétraction de l'épaule.",
+        "advanced": "M. trapezius (parts cervicale et thoracique) et m. latissimus dorsi agissant comme rétracteur huméral."
+      }
+    },
+    "dog-musc-pectoral": {
+      "name": "Muscles pectoraux",
+      "location": "Poitrail, entre le sternum et les membres avant",
+      "function": "Suspendent le thorax entre les épaules et ramènent les pattes avant vers l'axe.",
+      "importance": "Indispensables à la stabilité du poitrail à l'arrêt et au trot.",
+      "levels": {
+        "beginner": "Les muscles de la poitrine qui soutiennent l'avant du corps entre les pattes.",
+        "intermediate": "Pectoraux superficiels et profonds assurant l'adduction et le soutien du tronc.",
+        "advanced": "Mm. pectorales superficiales et profundus formant la sangle ventrale reliant sternum et humérus."
+      }
+    },
+    "dog-musc-abdominal": {
+      "name": "Obliques et paroi abdominale",
+      "location": "Flancs et ventre",
+      "function": "Protègent les viscères digestifs, compriment l'abdomen et fléchissent le dos.",
+      "importance": "Permettent au chien de regrouper ses membres en plein galop.",
+      "levels": {
+        "beginner": "Les muscles du ventre qui protègent l'estomac et plient le dos quand il court.",
+        "intermediate": "Obliques externe et interne, transverse et droit de l'abdomen formant la ceinture abdominale.",
+        "advanced": "Paroi musculo-aponévrotique (m. obliquus externus/internus abdominis, m. rectus abdominis) soutenant les viscères."
+      }
+    },
+    "dog-musc-forelimb": {
+      "name": "Muscles brachiaux (Triceps et fléchisseurs)",
+      "location": "Autour de l'humérus, du radius et de l'ulna",
+      "function": "Fléchissent et étendent le coude et les doigts lors de la prise d'appui.",
+      "importance": "Le triceps brachial joue un rôle majeur pour verrouiller le coude sous le poids.",
+      "levels": {
+        "beginner": "Les muscles des pattes avant qui plient et tendent le coude.",
+        "intermediate": "Triceps brachial extenseur du coude, biceps brachial fléchisseur et muscles antébrachiaux.",
+        "advanced": "Loges brachiale et antébrachiale : m. triceps brachii (4 chefs), m. biceps brachii et extenseurs/fléchisseurs du carpe."
+      }
+    },
+    "dog-musc-hindlimb": {
+      "name": "Fessiers et quadriceps fémoral",
+      "location": "Croupe, cuisse et jambe",
+      "function": "Propulsent le corps vers l'avant en étendant la hanche et le genou.",
+      "importance": "Fournissent la plus grande part de l'énergie mécanique du saut et du sprint.",
+      "levels": {
+        "beginner": "Les gros muscles des cuisses qui donnent au chien sa puissance de saut.",
+        "intermediate": "Groupe fessier, quadriceps fémoral crânial et ischio-jambiers caudaux de la cuisse.",
+        "advanced": "Musculature pelvienne propulsive : mm. glutei, m. quadriceps femoris (4 chefs) et m. biceps femoris."
+      }
+    },
+    "dog-org-brain": {
+      "name": "Encéphale (Cerveau et cervelet)",
+      "location": "À l'intérieur de la boîte crânienne",
+      "function": "Commande les mouvements, traite l'odorat, l'ouïe, la vision et coordonne l'équilibre.",
+      "importance": "Le bulbe olfactif est particulièrement développé chez le chien.",
+      "levels": {
+        "beginner": "Le centre de commande dans la tête qui contrôle les sens, les émotions et les mouvements.",
+        "intermediate": "Comprend les hémisphères cérébraux, le cervelet pour l'équilibre et le tronc cérébral pour les fonctions vitales.",
+        "advanced": "Encéphale logé dans la cavité crânienne, caractérisé par un lobe piriforme et un bulbe olfactif hypertrophiés."
+      }
+    },
+    "dog-org-lungs": {
+      "name": "Trachée et poumons",
+      "location": "Cavité thoracique, de part et d'autre du cœur",
+      "function": "Assurent les échanges gazeux : apportent l'oxygène au sang et éliminent le dioxyde de carbone.",
+      "importance": "Complètent la régulation thermique lors du halètement.",
+      "levels": {
+        "beginner": "Les deux grands sacs spongieux qui se remplissent d'air quand le chien respire.",
+        "intermediate": "Voie aérienne (trachée cartilagineuse) conduisant l'air vers des poumons lobés (droit plus volumineux).",
+        "advanced": "Appareil respiratoire inférieur : trachée à anneaux incomplets, bronches souches et 6 lobes pulmonaires distincts."
+      }
+    },
+    "dog-org-heart": {
+      "name": "Cœur",
+      "location": "Médiastin ventral de la cage thoracique, légèrement incliné à gauche",
+      "function": "Pompe le sang oxygéné vers les organes et le sang pauvre en oxygène vers les poumons.",
+      "importance": "Organe musculaire à quatre cavités battant sans relâche.",
+      "levels": {
+        "beginner": "La pompe musculaire dans la poitrine qui fait circuler le sang partout dans le corps.",
+        "intermediate": "Cœur à quatre cavités (deux oreillettes, deux ventricules) assurant la double circulation sanguine.",
+        "advanced": "Cœur ovoïde incliné crânio-ventralement entre la 3e et la 6e côte, logé dans le sac péricardique."
+      }
+    },
+    "dog-org-liver": {
+      "name": "Foie",
+      "location": "Juste derrière le diaphragme, en haut de l'abdomen",
+      "function": "Filtre le sang, produit la bile pour digérer les graisses et stocke l'énergie.",
+      "importance": "Plus volumineuse glande de l'organisme, divisée en plusieurs lobes.",
+      "levels": {
+        "beginner": "Le grand organe brun-rouge qui nettoie le sang et aide à digérer.",
+        "intermediate": "Glande métabolique majeure située contre le diaphragme, composée de six lobes et associée à la vésicule biliaire.",
+        "advanced": "Parenchyme hépatique multilobé (lobes latéraux/médiaux gauche et droit, carré, caudé) assurant détoxification et synthèse."
+      }
+    },
+    "dog-org-stomach": {
+      "name": "Œsophage et estomac",
+      "location": "Cou, thorax et abdomen crânial gauche",
+      "function": "Conduisent les aliments jusqu'à la poche gastrique où commence la digestion enzymatique et acide.",
+      "importance": "Très extensible chez les carnivores pour accueillir des repas rapides.",
+      "levels": {
+        "beginner": "Le conduit et la poche qui reçoivent la nourriture avalée et commencent la digestion.",
+        "intermediate": "Œsophage musculaire suivi d'un estomac en J sécrétant acide chlorhydrique et pepsine.",
+        "advanced": "Œsophage strié sur toute sa longueur chez le chien et estomac uniloculaire (cardia, fundus, corps, pylore)."
+      }
+    },
+    "dog-org-spleen": {
+      "name": "Rate",
+      "location": "Abdomen crânial gauche, le long de la grande courbure de l'estomac",
+      "function": "Filtre le sang, recycle les globules rouges âgés, stocke du sang et participe aux défenses immunitaires.",
+      "importance": "Organe allongé et souple dont la taille varie selon l'afflux sanguin.",
+      "levels": {
+        "beginner": "L'organe violet foncé à côté de l'estomac qui aide à filtrer le sang et à protéger le corps.",
+        "intermediate": "Organe lymphoïde rouge-violacé formant une réserve de globules rouges mobilisable pendant la course.",
+        "advanced": "Rate en forme de lanière (pulpe blanche immunitaire et pulpe rouge érythrocytaire) irriguée par l'artère splénique."
+      }
+    },
+    "dog-org-intestines": {
+      "name": "Intestins et pancréas",
+      "location": "Cavité abdominale moyenne et caudale",
+      "function": "Produisent des enzymes digestives, absorbent les nutriments et récupèrent l'eau.",
+      "importance": "Relativement court chez les carnivores comparé aux herbivores.",
+      "levels": {
+        "beginner": "Le long tube replié qui absorbe les vitamines et l'énergie des aliments.",
+        "intermediate": "Intestin grêle, côlon et pancréas digérant les lipides et protéines et réabsorbant l'eau.",
+        "advanced": "Tractus intestinal carnivore court (~5:1) associé au pancréas bilobé (exocrine et endocrine)."
+      }
+    },
+    "dog-org-kidneys": {
+      "name": "Reins et vessie",
+      "location": "Région sous-lombaire et cavité pelvienne",
+      "function": "Filtrent les déchets du sang, régulent l'eau et stockent l'urine avant l'évacuation.",
+      "importance": "Le rein droit est légèrement plus avancé que le rein gauche.",
+      "levels": {
+        "beginner": "Les deux organes en haricot qui nettoient le sang et la poche qui stocke l'urine.",
+        "intermediate": "Reins rétropéritonéaux filtrant le plasma et vessie musculeuse accumulant l'urine.",
+        "advanced": "Appareil urinaire (reins unilobaires asymétriques, uretères, vessie et prostate chez le mâle)."
+      }
+    },
+    "dog-skin-torso": {
+      "name": "Pelage et enveloppe cutanée",
+      "location": "Surface externe complète de la tête, du tronc, des membres et de la queue",
+      "function": "Isole thermiquement, protège contre les chocs et les rayons UV, et abrite les capteurs tactiles.",
+      "importance": "La peau du chien est très souple et le protège grâce à un pelage composé de poils de garde et de sous-poil.",
+      "levels": {
+        "beginner": "Le manteau de poils, les oreilles, le museau et la peau qui gardent le chien au chaud et le protègent.",
+        "intermediate": "Derme et épiderme garnis de poils composés, de vibrisses sensorielles et de coussinets plantaires.",
+        "advanced": "Tégument complet associant follicules pileux composés, planum nasale kératinisé et tissu sous-cutané mobile."
+      }
+    },
+    "dog-skin-eyes": {
+      "name": "Yeux (Globes oculaires)",
+      "location": "Dans les orbites osseuses de la tête",
+      "function": "Captent la lumière et les mouvements pour guider le chien avec précision.",
+      "importance": "Possèdent un tapetum lucidum réfléchissant qui améliore la vision au crépuscule.",
+      "levels": {
+        "beginner": "Les deux yeux qui permettent au chien de voir le monde et de détecter le mouvement.",
+        "intermediate": "Globes oculaires protégés par les paupières et une troisième paupière (membrane nictitante).",
+        "advanced": "Bulbes oculaires à cornée transparente, iris pigmenté, pupille et tapetum lucidum choroïdien."
+      }
+    },
+    "dog-skin-claws": {
+      "name": "Griffes",
+      "location": "Extrémité des doigts des quatre pattes",
+      "function": "Offrent de l'adhérence au sol en pleine course et protègent les phalanges distales.",
+      "importance": "Contrairement au chat, les griffes du chien ne sont pas rétractiles.",
+      "levels": {
+        "beginner": "Les ongles solides au bout des doigts qui aident le chien à s'agripper au sol.",
+        "intermediate": "Étuis cornés de kératine prolongeant la phalange distale et renforçant la traction.",
+        "advanced": "Griffes non rétractiles engainant le processus unguéal des phalanges distales (doigts II–V et ergot I)."
+      }
+    },
+    "fish-skel-cranium": {
+      "name": "Crâne et mâchoires",
+      "location": "Extrémité antérieure de la tête",
+      "function": "Protège le cerveau et les yeux et forme une bouche profilée pour capturer les proies.",
+      "importance": "Composé de nombreuses pièces osseuses articulées permettant l'aspiration d'eau.",
+      "levels": {
+        "beginner": "Les os de la tête et de la bouche du saumon.",
+        "intermediate": "Neurocrâne protecteur et splanchnocrâne articulé adapté à l'alimentation par aspiration.",
+        "advanced": "Complexe crânien téléostéen cinétique intégrant prémaxillaire, maxillaire, dentaire et neurocrâne cartilagino-osseux."
+      }
+    },
+    "fish-skel-gill-arch": {
+      "name": "Opercule et arcs branchiaux",
+      "location": "Côtés postérieurs de la tête",
+      "function": "Soutiennent les branchies et pompent l'eau à travers la chambre branchiale.",
+      "importance": "L'opercule osseux agit comme une valve protectrice hydrodynamique.",
+      "levels": {
+        "beginner": "Les volets osseux sur les côtés de la tête qui protègent les branchies.",
+        "intermediate": "Série d'arcs branchiaux recouverts par l'os operculaire mobile pour ventiler les branchies.",
+        "advanced": "Appareil operculaire (opercule, préopercule, sous-opercule) et arcs viscéraux portant les filaments branchiaux."
+      }
+    },
+    "fish-skel-spine": {
+      "name": "Colonne vertébrale",
+      "location": "Axe central du dos, du crâne à la queue",
+      "function": "Maintient la longueur du corps tout en autorisant les ondulations latérales de nage.",
+      "importance": "Ne supporte pas le poids contre la gravité dans l'eau, mais résiste à la compression musculaire.",
+      "levels": {
+        "beginner": "L'arête centrale qui traverse tout le corps du poisson.",
+        "intermediate": "Série de vertèbres amphicœles reliées par des ligaments permettant une flexion latérale régulière.",
+        "advanced": "Rachis axial téléostéen (vertèbres tronconiques et caudales) à arcs neuraux et hémaux."
+      }
+    },
+    "fish-skel-fins": {
+      "name": "Rayons des nageoires (Dorsale et Caudale)",
+      "location": "Dos, queue et face ventrale",
+      "function": "Rigidifient les nageoires pour stabiliser la trajectoire et propulser le poisson.",
+      "importance": "La nageoire caudale fourchue est optimisée pour la nage rapide en courant.",
+      "levels": {
+        "beginner": "Les fines baguettes osseuses qui tiennent les nageoires ouvertes.",
+        "intermediate": "Lépidotriches souples articulés aux ptérygiophores internes assurant propulsion et équilibre.",
+        "advanced": "Squelette appendiculaire médian composé de lépidotriches segmentés et d'urostyle caudal homocerque."
+      }
+    },
+    "fish-skel-ribs": {
+      "name": "Côtes pleurales",
+      "location": "Paroi de la cavité viscérale",
+      "function": "Protègent les organes internes et servent de point d'ancrage aux muscles du tronc.",
+      "importance": "Contrairement aux mammifères, il n'y a pas de sternum fermant les côtes en bas.",
+      "levels": {
+        "beginner": "Les fines arêtes courbes autour du ventre qui protègent les organes.",
+        "intermediate": "Côtes ventrales ouvertes entourant la cavité cœlomique sans sternum ventral.",
+        "advanced": "Côtes pleurales s'articulant sur les parapophyses des vertèbres précaudales."
+      }
+    },
+    "fish-skel-pectoral": {
+      "name": "Ceinture pectorale",
+      "location": "Juste derrière les ouïes",
+      "function": "Soutient les nageoires pectorales utilisées pour freiner, pivoter et stabiliser le corps.",
+      "importance": "Est directement rattachée à l'arrière du crâne chez les poissons osseux.",
+      "levels": {
+        "beginner": "Les os derrière les ouïes qui tiennent les nageoires de côté.",
+        "intermediate": "Cleithrum et ceinture scapulaire reliant les nageoires pectorales au crâne.",
+        "advanced": "Ceinture scapulaire téléostéenne (post-temporal, supracleithrum, cleithrum et coracoïde)."
+      }
+    },
+    "fish-musc-epaxial": {
+      "name": "Muscles épaxiaux (Dos)",
+      "location": "Moitié supérieure des flancs",
+      "function": "Plient le corps latéralement pour générer la vague de propulsion vers la queue.",
+      "importance": "Organisés en chevrons emboîtés appelés myomères.",
+      "levels": {
+        "beginner": "Les grands muscles du haut du dos qui font onduler le poisson.",
+        "intermediate": "Masse musculaire dorsale segmentée en myomères en W séparés par des myoseptes.",
+        "advanced": "Musculature somatique épaxiale (au-dessus du septum horizontal) produisant les flexions latérales sinusoïdales."
+      }
+    },
+    "fish-musc-hypaxial": {
+      "name": "Muscles hypaxiaux (Flancs ventraux)",
+      "location": "Moitié inférieure des flancs autour de l'abdomen",
+      "function": "Travaillent avec les muscles dorsaux pour onduler le corps et gainer les viscères.",
+      "importance": "Contribuent à la puissance soutenue lors des migrations en rivière.",
+      "levels": {
+        "beginner": "Les muscles du bas des côtés qui complètent la poussée dans l'eau.",
+        "intermediate": "Muscles segmentés situés sous le septum latéral entourant la cavité abdominale.",
+        "advanced": "Musculature hypaxiale à fibres blanches rapides et bande latérale de fibres rouges oxydatives."
+      }
+    },
+    "fish-musc-caudal": {
+      "name": "Muscles du pédoncule caudal",
+      "location": "Partie étroite avant la nageoire de la queue",
+      "function": "Transmettent toute l'énergie de nage vers la nageoire caudale.",
+      "importance": "Zone très musculeuse permettant au saumon de franchir les rapides.",
+      "levels": {
+        "beginner": "Les muscles serrés juste devant la queue qui donnent le coup de fouet final.",
+        "intermediate": "Faisceaux musculaires et tendons concentrant la force vers le battement de la nageoire caudale.",
+        "advanced": "Musculature caudale et tendons latéraux transmis sur le complexe urophore."
+      }
+    },
+    "fish-musc-head": {
+      "name": "Muscles operculaires et mandibulaires",
+      "location": "Joues et région des ouïes",
+      "function": "Ouvrent et ferment la bouche et les opercules pour respirer et capturer les proies.",
+      "importance": "Assurent le pompage continu de l'eau riche en oxygène.",
+      "levels": {
+        "beginner": "Les muscles qui font bouger la bouche et les volets des ouïes.",
+        "intermediate": "Adducteur de la mandibule et dilatateur/élévateur de l'opercule.",
+        "advanced": "Complexe musculaire céphalique (m. adductor mandibulae, m. levator operculi) pilotant la pompe bucco-operculaire."
+      }
+    },
+    "fish-org-brain": {
+      "name": "Encéphale",
+      "location": "Boîte crânienne dorsale",
+      "function": "Traite l'odorat très développé du saumon pour retrouver sa rivière natale et coordonne la nage.",
+      "importance": "Le lobe optique et le bulbe olfactif y occupent une place majeure.",
+      "levels": {
+        "beginner": "Le cerveau du poisson, très doué pour sentir les odeurs de l'eau.",
+        "intermediate": "Petit encéphale spécialisé dans l'olfaction (retour natal) et la coordination motrice.",
+        "advanced": "Encéphale téléostéen à bulbes olfactifs, tectum optique développé et cervelet volumineux."
+      }
+    },
+    "fish-org-gills": {
+      "name": "Branchies",
+      "location": "Sous les opercules, de chaque côté de la tête",
+      "function": "Captent l'oxygène dissous dans l'eau et rejettent le dioxyde de carbone.",
+      "importance": "Fonctionnent grâce à un échange à contre-courant entre l'eau et le sang.",
+      "levels": {
+        "beginner": "Les organes rouges en peigne qui permettent au poisson de respirer sous l'eau.",
+        "intermediate": "Quatre paires d'arcs portant de fines lamelles très vascularisées sous l'opercule.",
+        "advanced": "Échangeur branchial à contre-courant composé de filaments primaires et lamelles secondaires épithéliales."
+      }
+    },
+    "fish-org-heart": {
+      "name": "Cœur (à 2 cavités principales)",
+      "location": "Juste derrière les branchies, en position ventrale",
+      "function": "Propulse le sang directement vers les branchies puis dans tout le corps en un circuit simple.",
+      "importance": "Contrairement au chien à 4 cavités, le poisson possède une circulation simple.",
+      "levels": {
+        "beginner": "Le petit cœur situé près des ouïes qui envoie le sang vers les branchies.",
+        "intermediate": "Cœur en série (sinus veineux, oreillette, ventricule, bulbe artériel) propulsant le sang veineux aux branchies.",
+        "advanced": "Pompe cardiaque à circulation simple propulsant le sang désoxygéné vers l'aorte ventrale et les arcs branchiaux."
+      }
+    },
+    "fish-org-swim-bladder": {
+      "name": "Vessie natatoire",
+      "location": "Sous la colonne vertébrale, au-dessus des organes digestifs",
+      "function": "Poche remplie de gaz permettant au poisson de flotter sans effort à la profondeur voulue.",
+      "importance": "Reliée à l'œsophage chez les salmonidés (vessie physostome).",
+      "levels": {
+        "beginner": "Le ballon d'air interne qui aide le saumon à flotter sans couler.",
+        "intermediate": "Sac gazeux ajustable assurant une flottabilité neutre à différentes profondeurs.",
+        "advanced": "Vessie gazeuse physostome (reliée par le canal pneumatique à l'œsophage) régulant la densité hydrostatique."
+      }
+    },
+    "fish-org-digestive": {
+      "name": "Foie, estomac et tube digestif",
+      "location": "Partie ventrale de la cavité abdominale",
+      "function": "Digèrent les proies ingérées et absorbent les nutriments.",
+      "importance": "Présente de nombreux cæcums pyloriques augmentant la surface d'absorption.",
+      "levels": {
+        "beginner": "L'estomac et le tube digestif qui transforment la nourriture en énergie.",
+        "intermediate": "Œsophage court, estomac en U, cæcums pyloriques, foie et intestin court.",
+        "advanced": "Tractus digestif de prédateur téléostéen doté de cæcums pyloriques sécréteurs et d'un foie bilobé."
+      }
+    },
+    "fish-org-kidney": {
+      "name": "Rein dorsal",
+      "location": "Collé le long de la face ventrale de la colonne vertébrale",
+      "function": "Filtre le sang et ajuste l'équilibre en sel entre l'eau douce et l'eau de mer.",
+      "importance": "Indispensable à la survie du saumon lors du passage rivière-océan.",
+      "levels": {
+        "beginner": "Le long organe foncé collé sous l'arête centrale qui équilibre l'eau et le sel.",
+        "intermediate": "Organe allongé assurant l'osmorégulation en eau douce puis en milieu marin.",
+        "advanced": "Rein mésonéphrique dorsal (rein céphalique hématopoïétique et rein troncal osmorégulateur)."
+      }
+    },
+    "fish-skin-head": {
+      "name": "Peau céphalique et opercule",
+      "location": "Surface de la tête",
+      "function": "Réduit les frottements dans l'eau et abrite les capteurs sensoriels de la tête.",
+      "importance": "Recouverte d'un mucus protecteur glissant.",
+      "levels": {
+        "beginner": "La peau lisse de la tête qui aide le saumon à glisser dans l'eau.",
+        "intermediate": "Épiderme riche en cellules à mucus protégeant la tête et recouvrant l'opercule.",
+        "advanced": "Tégument céphalique dépourvu d'écailles, muni de neuromastes céphaliques et d'une couche muqueuse antibactérienne."
+      }
+    },
+    "fish-skin-body": {
+      "name": "Peau écailleuse et ligne latérale",
+      "location": "Flancs et dos du corps",
+      "function": "Protège le corps avec des écailles souples et détecte les vibrations de l'eau.",
+      "importance": "La ligne latérale agit comme un radar de pression aquatique.",
+      "levels": {
+        "beginner": "La peau brillante couverte d'écailles et la ligne sensible sur les côtés.",
+        "intermediate": "Écailles cycloïdes imbriquées sous un épiderme muqueux, traversées par le canal de la ligne latérale.",
+        "advanced": "Tégument dermique à écailles cycloïdes imbriquées et système mécanorécepteur de la ligne latérale."
+      }
+    },
+    "fish-skin-fins": {
+      "name": "Membrane des nageoires",
+      "location": "Nageoires dorsale, pectorales, pelviennes, anale, adipeuse et caudale",
+      "function": "Forme des surfaces hydrodynamiques souples pour la propulsion et la direction.",
+      "importance": "La petite nageoire adipeuse sans rayons est typique des salmonidés.",
+      "levels": {
+        "beginner": "La fine peau tendue sur les nageoires pour pousser l'eau.",
+        "intermediate": "Repli cutané tendu entre les rayons osseux, plus une nageoire adipeuse souple caractéristique.",
+        "advanced": "Voile tégumentaire des nageoires rayées et nageoire adipeuse postérieure dépourvue de lépidotriches."
+      }
+    }
+  }
+}

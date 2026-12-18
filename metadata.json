@@ -1,0 +1,8 @@
+{
+  "name": "Anatomia Atlas",
+  "description": "Interactive 3D progressive anatomy and creature learning platform in French and Arabic with guided construction, layer exploration, and dissection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "guided": {
+    "dog": {
+      "1": {
+        "title": "Étape 1 : La charpente osseuse (Squelette)",
+        "summary": "Observez le crâne, la colonne vertébrale souple, la cage thoracique protectrice et les quatre membres articulés.",
+        "hint": "Cliquez sur un os pour découvrir comment il soutient le corps et protège les organes."
+      },
+      "2": {
+        "title": "Étape 2 : Le moteur du mouvement (Muscles)",
+        "summary": "Les muscles s'attachent sur les os visibles par transparence pour tirer les leviers squelettiques.",
+        "hint": "Comparez les puissants muscles des cuisses aux muscles masticateurs de la tête."
+      },
+      "3": {
+        "title": "Étape 3 : Les systèmes vitaux (Organes internes)",
+        "summary": "Sous la cage thoracique et dans l'abdomen fonctionnent le cœur, les poumons, le foie, l'estomac, les reins et le cerveau.",
+        "hint": "Sélectionnez un organe pour comprendre son rôle vital et ses connexions."
+      },
+      "4": {
+        "title": "Étape 4 : L'enveloppe protectrice (Peau et pelage)",
+        "summary": "Le pelage, la truffe humide et les coussinets recouvrent et protègent l'ensemble des systèmes internes.",
+        "hint": "Passez la peau en transparence ou revenez aux étapes précédentes pour voir la cohérence du corps complet."
+      }
+    },
+    "salmon": {
+      "1": {
+        "title": "Étape 1 : Le squelette hydrodynamique",
+        "summary": "Découvrez l'axe vertébral léger, les arcs branchiaux et les rayons qui tendent les nageoires.",
+        "hint": "Remarquez l'absence de sternum ventral fermé sous les côtes pleurales."
+      },
+      "2": {
+        "title": "Étape 2 : La musculature en chevrons",
+        "summary": "Les muscles épaxiaux et hypaxiaux entourent la colonne pour générer les ondulations latérales de nage.",
+        "hint": "Cliquez sur le pédoncule caudal qui concentre toute l'énergie vers la queue."
+      },
+      "3": {
+        "title": "Étape 3 : Respiration aquatique et flottabilité",
+        "summary": "Les branchies captent l'oxygène de l'eau tandis que la vessie natatoire ajuste la flottabilité.",
+        "hint": "Observez le cœur situé juste derrière les branchies et le long rein dorsal."
+      },
+      "4": {
+        "title": "Étape 4 : Écailles et ligne latérale",
+        "summary": "Le corps fuselé couvert d'écailles et de mucus glisse dans l'eau tout en détectant les vibrations.",
+        "hint": "Activez le mode Fantôme sur la peau pour relier les nageoires à leur charpente."
+      }
+    }
+  },
+  "lessons": {
+    "dog-locomotion": {
+      "title": "Comment le chien court : squelette et propulsion",
+      "summary": "Comprenez la synergie entre les os des membres, la souplesse du rachis et les grands muscles propulseurs.",
+      "content": {
+        "beginner": "Pour courir vite, le chien s'appuie sur ses doigts (phalanges) et utilise ses pattes arrière comme des ressorts poussés par les muscles des cuisses. Son dos se plie et se déplie à chaque bond.",
+        "intermediate": "La locomotion digitigrade allonge le membre efficace. Les membres postérieurs (fémur, quadriceps, fessiers) produisent la poussée, transmise par le bassin et la colonne lombaire souple, tandis que les omoplates mobiles amortissent la réception.",
+        "advanced": "La mécanique du galop rotatoire canin associe une articulation scapulo-thoracique en synsarcose (sans clavicule), une flexion-extension lombaire importante autour de T11 et un couple propulseur élevé des extenseurs coxo-fémoraux."
+      }
+    },
+    "dog-cardiorespiratory": {
+      "title": "Cœur et poumons au cœur de la cage thoracique",
+      "summary": "Explorez comment la cage thoracique protège les échanges gazeux et la double circulation sanguine.",
+      "content": {
+        "beginner": "La cage thoracique forme un bouclier autour du cœur et des poumons. Quand le chien respire, l'air entre par la trachée dans les poumons et le cœur envoie cet oxygène dans tout le corps.",
+        "intermediate": "Les 13 paires de côtes protègent le médiastin. Le cœur à 4 cavités sépare le sang veineux envoyé aux poumons du sang oxygéné propulsé dans l'aorte.",
+        "advanced": "L'architecture médiastinale loge un cœur à 4 chambres entre les 3e et 6e côtes, flanqué de 6 lobes pulmonaires assurant l'hématose alvéolaire et une thermorégulation évaporative complémentaire."
+      }
+    },
+    "salmon-buoyancy": {
+      "title": "Respirer et flotter dans l'eau",
+      "summary": "Découvrez l'ingénierie biologique des branchies à contre-courant et de la vessie natatoire.",
+      "content": {
+        "beginner": "Le saumon respire en faisant passer l'eau sur ses branchies rouges cachées sous les opercules. Sa vessie natatoire agit comme un petit ballon pour ne pas couler.",
+        "intermediate": "Le cœur propulse le sang vers les 4 paires d'arcs branchiaux où l'oxygène passe de l'eau au sang. Sous la colonne, la vessie natatoire régule le volume gazeux pour rester à bonne profondeur.",
+        "advanced": "L'échangeur branchial à contre-courant maximise le gradient de PO2 entre l'eau et les lamelles secondaires. La vessie physostome communique avec l'œsophage pour ajuster rapidement la flottabilité hydrostatique."
+      }
+    }
+  },
+  "quizzes": {
+    "dog-q1": {
+      "prompt": "Quelle structure protège directement le cœur et les poumons du chien ?"
+    },
+    "dog-q2": {
+      "prompt": "Quel organe filtre le sang et produit la bile pour digérer les graisses ?"
+    },
+    "dog-q3": {
+      "prompt": "Localisez les muscles principaux de la cuisse qui propulsent le chien vers l'avant."
+    },
+    "dog-q4": {
+      "prompt": "Identifiez le groupe d'os du cou permettant de tourner la tête."
+    },
+    "salmon-q1": {
+      "prompt": "Quelle poche interne permet au saumon de régler sa flottabilité ?"
+    },
+    "salmon-q2": {
+      "prompt": "Localisez les organes respiratoires situés sous l'opercule."
+    },
+    "salmon-q3": {
+      "prompt": "Quel muscle concentre l'énergie juste devant la nageoire de la queue ?"
+    }
+  },
+  "achievements": {
+    "first-discovery": {
+      "title": "Premier observateur",
+      "description": "Explorer 5 structures anatomiques différentes."
+    },
+    "anatomist-15": {
+      "title": "Anatomiste curieux",
+      "description": "Explorer 15 structures anatomiques."
+    },
+    "master-builder": {
+      "title": "Constructeur complet",
+      "description": "Valider les 4 étapes de construction guidée sur une créature."
+    },
+    "quiz-champion": {
+      "title": "Défi relevé",
+      "description": "Réussir un quiz anatomique."
+    },
+    "comparative-explorer": {
+      "title": "Biologie comparée",
+      "description": "Explorer au moins une structure chez 2 espèces différentes."
+    }
+  }
+}
